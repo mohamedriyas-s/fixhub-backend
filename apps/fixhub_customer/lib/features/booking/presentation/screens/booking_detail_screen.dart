@@ -32,10 +32,34 @@ class BookingDetailScreen extends ConsumerWidget {
     ref.watch(bookingTrackingProvider(bookingId));
     final bookingAsync = ref.watch(bookingDetailProvider(bookingId));
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const FixHubAppBar(title: 'Booking Details'),
-      body: bookingAsync.when(
+    void handleBack() {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(RouteNames.bookings);
+      }
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: FixHubAppBar(
+          title: 'Booking Details',
+          leading: IconButton(
+            onPressed: handleBack,
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.textPrimary,
+            ),
+            tooltip: 'Back',
+          ),
+        ),
+        body: bookingAsync.when(
         data: (booking) {
           return RefreshIndicator(
             onRefresh: () async {
@@ -96,11 +120,13 @@ class BookingDetailScreen extends ConsumerWidget {
                       children: [
                         const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.textSecondary),
                         const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          DateFormat('EEEE, MMM d, yyyy - hh:mm a').format(booking.scheduledDate),
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
+                        Expanded(
+                          child: Text(
+                            '${DateFormat('EEEE, MMM d, yyyy').format(booking.scheduledDate)} · ${booking.scheduledSlot}',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                          ),
                         ),
                       ],
                     ),
@@ -195,12 +221,14 @@ class BookingDetailScreen extends ConsumerWidget {
                               color: AppColors.success,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'Doorstep location pinned',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.success,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                            Expanded(
+                              child: Text(
+                                'Doorstep location pinned',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
                             ),
                           ],
                         ),
@@ -213,12 +241,14 @@ class BookingDetailScreen extends ConsumerWidget {
                               color: AppColors.warning,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'Tap the location icon to pin your exact doorstep',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.warning,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                            Expanded(
+                              child: Text(
+                                'Tap the location icon to pin your exact doorstep',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.warning,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
                             ),
                           ],
                         ),
@@ -239,16 +269,73 @@ class BookingDetailScreen extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    if (booking.platformFee > 0) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Base Service Price',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                          ),
+                          Text(
+                            '₹${_fmtBookingAmt((booking.totalAmount - booking.platformFee).clamp(0, double.infinity).toDouble())}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Platform Fee',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                          ),
+                          Text(
+                            '₹${_fmtBookingAmt(booking.platformFee)}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                      const Divider(height: AppSpacing.md, color: AppColors.divider),
+                    ],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Total Amount', style: Theme.of(context).textTheme.bodyLarge),
+                        Text('Total Paid', style: Theme.of(context).textTheme.bodyLarge),
                         Text(
-                          booking.formattedTotal,
+                          '₹${_fmtBookingAmt(booking.totalAmount)}',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ],
                     ),
+                    if (booking.approvedAdditionalAmount != null &&
+                        booking.approvedAdditionalAmount! > 0 &&
+                        !booking.isExtraChargePaid) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Approved Extra (Pending)',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.warning,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                          Text(
+                            '+ ₹${_fmtBookingAmt(booking.approvedAdditionalAmount!)}',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: AppColors.warning,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.xs),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -607,6 +694,7 @@ class BookingDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(bookingDetailProvider(bookingId)),
         ),
       ),
+      ),
     );
   }
 }
@@ -805,6 +893,9 @@ class _NoTechnicianFoundBanner extends StatelessWidget {
   }
 }
 
+String _fmtBookingAmt(double amount) =>
+    amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
 class _BookingIssueDetailsCard extends StatelessWidget {
   const _BookingIssueDetailsCard({
     required this.booking,
@@ -857,9 +948,10 @@ class _BookingIssueDetailsCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final media = booking.beforeServiceMedia;
     final hasDesc = booking.description != null && booking.description!.trim().isNotEmpty;
+    final hasTags = booking.issueTags.isNotEmpty;
     final hasMedia = media.isNotEmpty;
 
-    if (!hasDesc && !hasMedia) {
+    if (!hasDesc && !hasMedia && !hasTags) {
       if (!canEdit) return const SizedBox.shrink();
 
       return FixHubCard(
@@ -942,6 +1034,33 @@ class _BookingIssueDetailsCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (hasTags) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: booking.issueTags.map((tag) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Text(
+                    tag,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
           if (hasDesc) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(

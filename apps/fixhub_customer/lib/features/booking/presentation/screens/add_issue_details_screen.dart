@@ -14,6 +14,7 @@ import '../../../../core/widgets/fixhub_card.dart';
 import '../../../../core/widgets/fixhub_snackbar.dart';
 import '../../../../core/widgets/fixhub_text_field.dart';
 import '../../data/services/booking_media_upload_service.dart';
+import '../../../services/domain/service_issue_options.dart';
 import '../providers/booking_provider.dart';
 
 /// Maximum allowable media files: 5 photos and 1 video (SRS §2.4)
@@ -44,6 +45,8 @@ class _AddIssueDetailsScreenState
 
   final List<XFile> _selectedPhotos = [];
   XFile? _selectedVideo;
+  List<Map<String, dynamic>> _existingMedia = [];
+  String? _deletingMediaId;
 
   final Set<String> _selectedChips = {};
 
@@ -52,20 +55,73 @@ class _AddIssueDetailsScreenState
   double _uploadProgress = 0.0;
   String? _uploadStatusText;
 
-  static const List<String> _quickChips = [
-    'Water leakage',
-    'Not turning on',
-    'Strange noise',
-    'Low cooling / weak airflow',
-    'Sparking / burning smell',
-    'Wiring / switch issue',
-  ];
+  static const Set<String> _supportedVideoExts = {'mp4', 'mov', 'webm'};
+
+  int get _existingPhotoCount =>
+      _existingMedia.where((m) => m['mediaType'] != 'VIDEO').length;
+
+  int get _existingVideoCount =>
+      _existingMedia.where((m) => m['mediaType'] == 'VIDEO').length;
+
+  int get _totalPhotoCount => _existingPhotoCount + _selectedPhotos.length;
+
+  bool get _hasAnyVideo => _existingVideoCount > 0 || _selectedVideo != null;
+
+  List<String> _quickChips = ServiceIssueOptions.forService();
 
   @override
   void initState() {
     super.initState();
     _descriptionController =
         TextEditingController(text: widget.initialDescription ?? '');
+    _loadExistingMedia();
+  }
+
+  Future<void> _loadExistingMedia() async {
+    try {
+      final booking = await ref
+          .read(bookingRepositoryProvider)
+          .getBooking(widget.bookingId);
+      final subService = booking.subService;
+      final category = subService?['category'] as Map<String, dynamic>?;
+      final serviceChips = ServiceIssueOptions.forService(
+        slug: subService?['slug']?.toString(),
+        serviceName: subService?['name']?.toString(),
+        categoryName: category?['name']?.toString(),
+      );
+      if (mounted) {
+        setState(() {
+          _existingMedia = List<Map<String, dynamic>>.from(
+            booking.beforeServiceMedia,
+          );
+          _quickChips = serviceChips;
+        });
+      }
+    } catch (_) {
+      // Non-blocking: edit screen still works for new uploads
+    }
+  }
+
+  Future<void> _deleteExistingMedia(String mediaId) async {
+    setState(() => _deletingMediaId = mediaId);
+    try {
+      await ref
+          .read(bookingRepositoryProvider)
+          .deleteBookingMedia(widget.bookingId, mediaId);
+      ref.invalidate(bookingDetailProvider(widget.bookingId));
+      if (mounted) {
+        setState(() {
+          _existingMedia.removeWhere((m) => m['id'] == mediaId);
+          _deletingMediaId = null;
+        });
+        FixHubSnackbar.success(context, 'Media removed');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _deletingMediaId = null);
+        FixHubSnackbar.error(context, 'Failed to remove media');
+      }
+    }
   }
 
   @override
@@ -82,19 +138,23 @@ class _AddIssueDetailsScreenState
         _selectedChips.add(chip);
       }
 
-      // Update text field with active chips if desired
+      // Sync auto-generated chip prefix while preserving any manual text
       final current = _descriptionController.text.trim();
       final hasChips = _selectedChips.isNotEmpty;
       final chipsText = _selectedChips.join(', ');
 
-      if (current.isEmpty && hasChips) {
-        _descriptionController.text = 'Issue: $chipsText';
+      if (current.isEmpty || current.startsWith('Issue: ')) {
+        if (hasChips) {
+          _descriptionController.text = 'Issue: $chipsText';
+        } else {
+          _descriptionController.clear();
+        }
       }
     });
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    if (_selectedPhotos.length >= _kMaxPhotos) {
+    if (_totalPhotoCount >= _kMaxPhotos) {
       FixHubSnackbar.error(context, 'Maximum $_kMaxPhotos photos allowed');
       return;
     }
@@ -123,8 +183,8 @@ class _AddIssueDetailsScreenState
   }
 
   Future<void> _pickVideo(ImageSource source) async {
-    if (_selectedVideo != null) {
-      FixHubSnackbar.error(context, 'Maximum 1 video allowed');
+    if (_hasAnyVideo) {
+      FixHubSnackbar.error(context, 'Maximum $_kMaxVideos video allowed');
       return;
     }
 
@@ -134,6 +194,14 @@ class _AddIssueDetailsScreenState
         maxDuration: const Duration(seconds: 60),
       );
       if (file != null && mounted) {
+        final ext = p.extension(file.name).toLowerCase().replaceAll('.', '');
+        if (!_supportedVideoExts.contains(ext)) {
+          FixHubSnackbar.error(
+            context,
+            'Unsupported video format (.$ext). Please select MP4, MOV, or WEBM.',
+          );
+          return;
+        }
         final length = await file.length();
         if (length > _kMaxVideoBytes) {
           if (mounted) {
@@ -251,7 +319,8 @@ class _AddIssueDetailsScreenState
       'mp4' => 'video/mp4',
       'mov' => 'video/quicktime',
       'webm' => 'video/webm',
-      _ => 'image/jpeg',
+      'avi' => 'video/x-msvideo',
+      _ => 'application/octet-stream',
     };
   }
 
@@ -435,8 +504,8 @@ class _AddIssueDetailsScreenState
                   children: [
                     Text('Photos & Video', style: textTheme.titleMedium),
                     Text(
-                      '${_selectedPhotos.length}/$_kMaxPhotos photos' +
-                          (_selectedVideo != null ? ', 1 video' : ''),
+                      '$_totalPhotoCount/$_kMaxPhotos photos' +
+                          (_hasAnyVideo ? ', 1 video' : ''),
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -500,11 +569,71 @@ class _AddIssueDetailsScreenState
                 const SizedBox(height: AppSpacing.md),
 
                 // Media thumbnails preview grid
-                if (_selectedPhotos.isNotEmpty || _selectedVideo != null) ...[
+                if (_existingMedia.isNotEmpty || _selectedPhotos.isNotEmpty || _selectedVideo != null) ...[
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
+                      ..._existingMedia.map((media) {
+                        final id = media['id']?.toString() ?? '';
+                        final url = media['url']?.toString() ?? '';
+                        final isVideo = media['mediaType'] == 'VIDEO';
+                        final isDeleting = _deletingMediaId == id;
+                        return Stack(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(AppRadius.small),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: isVideo
+                                  ? const Center(
+                                      child: Icon(Icons.videocam_rounded,
+                                          size: 28, color: AppColors.textSecondary),
+                                    )
+                                  : Image.network(
+                                      url,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.broken_image_outlined,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                            ),
+                            if (isDeleting)
+                              const Positioned.fill(
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                ),
+                              )
+                            else if (!_isSaving && id.isNotEmpty)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: GestureDetector(
+                                  onTap: () => _deleteExistingMedia(id),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.close_rounded,
+                                        size: 14, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      }),
                       ..._selectedPhotos.asMap().entries.map((entry) {
                         final idx = entry.key;
                         final file = entry.value;

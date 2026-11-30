@@ -10,6 +10,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../home/data/models/sub_service_model.dart';
 import '../../../home/presentation/providers/home_provider.dart';
 import '../../../booking/presentation/providers/booking_flow_provider.dart';
+import '../../domain/service_issue_options.dart';
 
 /// Service detail screen — shows full info, issue tags, and "Book Now" CTA.
 class ServiceDetailScreen extends ConsumerStatefulWidget {
@@ -26,15 +27,6 @@ class ServiceDetailScreen extends ConsumerStatefulWidget {
 
 class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
   final Set<String> _selectedTags = {};
-
-  final List<String> _commonIssues = [
-    'Not turning on',
-    'Making noise',
-    'Water leakage',
-    'Cooling issue',
-    'Heating issue',
-    'Regular servicing',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +351,11 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
-                    children: _commonIssues.map((tag) {
+                    children: ServiceIssueOptions.forService(
+                      slug: service.slug,
+                      serviceName: service.name,
+                      categoryName: service.category?.name,
+                    ).map((tag) {
                       final isSelected = _selectedTags.contains(tag);
                       return GestureDetector(
                         onTap: () => setState(() => isSelected

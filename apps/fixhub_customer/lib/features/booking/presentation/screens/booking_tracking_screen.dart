@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' as latlong2;
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
@@ -21,7 +22,14 @@ class BookingTrackingScreen extends ConsumerStatefulWidget {
 }
 
 class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
-  GoogleMapController? _mapController;
+  final MapController _mapController = MapController();
+  bool _isMapReady = false;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +38,13 @@ class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
 
     // Animate map when live location changes
     ref.listen<TrackingState>(bookingTrackingProvider(widget.bookingId), (previous, next) {
-      if (next.technicianLocation != null && 
+      if (next.technicianLocation != null &&
           previous?.technicianLocation != next.technicianLocation &&
-          _mapController != null) {
-        _mapController!.animateCamera(
-          CameraUpdate.newLatLng(next.technicianLocation!),
+          _isMapReady) {
+        final loc = next.technicianLocation!;
+        _mapController.move(
+          latlong2.LatLng(loc.latitude, loc.longitude),
+          _mapController.camera.zoom,
         );
       }
     });
@@ -47,11 +57,11 @@ class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
           final isArrived = booking.statusType == BookingStatusType.arrived;
           final isEnRoute = booking.statusType == BookingStatusType.enRoute;
           final canShowTechMarker = isEnRoute && !isArrived;
-          
+
           // Get locations
           final customerLat = booking.address?.latitude;
           final customerLng = booking.address?.longitude;
-          
+
           final initialTechLat = booking.technician != null && booking.technician!['latitude'] != null
               ? double.tryParse(booking.technician!['latitude'].toString())
               : null;
@@ -60,33 +70,60 @@ class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
               : null;
 
           final customerPos = (customerLat != null && customerLng != null)
-              ? LatLng(customerLat, customerLng)
-              : const LatLng(28.6139, 77.2090); // Default to Delhi if missing
+              ? latlong2.LatLng(customerLat, customerLng)
+              : const latlong2.LatLng(13.0827, 80.2707);
 
           // Priority: Live Socket Location -> HTTP Initial Location
-          final techPos = trackingState.technicianLocation ?? 
-              ((initialTechLat != null && initialTechLng != null)
-                  ? LatLng(initialTechLat, initialTechLng)
+          final liveLoc = trackingState.technicianLocation;
+          final techPos = liveLoc != null
+              ? latlong2.LatLng(liveLoc.latitude, liveLoc.longitude)
+              : ((initialTechLat != null && initialTechLng != null)
+                  ? latlong2.LatLng(initialTechLat, initialTechLng)
                   : null);
 
           final initialCameraPos = canShowTechMarker ? (techPos ?? customerPos) : customerPos;
 
-          Set<Marker> markers = {
+          final markers = <Marker>[
             Marker(
-              markerId: const MarkerId('customer'),
-              position: customerPos,
-              icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-              infoWindow: const InfoWindow(title: 'Service Location'),
+              point: customerPos,
+              width: 44,
+              height: 44,
+              child: const Tooltip(
+                message: 'Service Location',
+                child: Icon(
+                  Icons.location_on_rounded,
+                  color: AppColors.error,
+                  size: 38,
+                ),
+              ),
             ),
-          };
+          ];
 
           if (techPos != null && canShowTechMarker) {
             markers.add(
               Marker(
-                markerId: const MarkerId('technician'),
-                position: techPos,
-                icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
-                infoWindow: const InfoWindow(title: 'Technician'),
+                point: techPos,
+                width: 44,
+                height: 44,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.buttonPrimary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.engineering_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
               ),
             );
           }
@@ -97,16 +134,26 @@ class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
               Expanded(
                 child: Stack(
                   children: [
-                    GoogleMap(
-                      initialCameraPosition: CameraPosition(
-                        target: initialCameraPos,
-                        zoom: 14,
+                    FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: initialCameraPos,
+                        initialZoom: 15.0,
+                        maxZoom: 19.0,
+                        minZoom: 4.0,
+                        onMapReady: () {
+                          if (mounted) {
+                            setState(() => _isMapReady = true);
+                          }
+                        },
                       ),
-                      markers: markers,
-                      onMapCreated: (controller) => _mapController = controller,
-                      myLocationEnabled: false,
-                      myLocationButtonEnabled: false,
-                      zoomControlsEnabled: false,
+                      children: [
+                        TileLayer(
+                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.fixhub.customer.fixhub_customer',
+                        ),
+                        MarkerLayer(markers: markers),
+                      ],
                     ),
                     // Floating Status Card
                     Positioned(
@@ -207,7 +254,7 @@ class _BookingTrackingScreenState extends ConsumerState<BookingTrackingScreen> {
                     Text(
                       isArrived 
                           ? '${booking.technician?['user']?['name'] ?? 'Technician'} is at your location.'
-                          : 'Expected arrival by ${TimeOfDay.now().replacing(hour: TimeOfDay.now().hour + 1).format(context)}', // Mock ETA for now
+                          : 'Expected arrival by ${TimeOfDay.now().replacing(hour: (TimeOfDay.now().hour + 1) % 24).format(context)}', // Mock ETA for now
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: AppColors.textSecondary,
                           ),
