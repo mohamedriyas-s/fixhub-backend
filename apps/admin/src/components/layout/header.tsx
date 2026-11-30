@@ -32,7 +32,7 @@ function Breadcrumb() {
     return <span className="text-sm font-semibold text-[#111827]">Dashboard</span>;
   }
 
-  const crumbs: { label: string; href: string }[] = [{ label: 'HelpTap', href: '/' }];
+  const crumbs: { label: string; href: string }[] = [{ label: 'HelpTab', href: '/' }];
 
   let acc = '';
   segments.forEach((seg) => {

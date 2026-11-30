@@ -13,7 +13,7 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const FixHubAppBar(
-        title: 'About FixHub',
+        title: 'About HelpTab',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -47,7 +47,7 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             const Text(
-              'FixHub',
+              'HelpTab',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
@@ -116,7 +116,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
-                    'FixHub is dedicated to making home repairs and maintenance seamless, transparent, and dependable. We connect homeowners with verified, highly-skilled local technicians with upfront pricing and guaranteed peace of mind.',
+                    'HelpTab is dedicated to making home repairs and maintenance seamless, transparent, and dependable. We connect homeowners with verified, highly-skilled local technicians with upfront pricing and guaranteed peace of mind.',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
@@ -177,7 +177,7 @@ class AboutScreen extends StatelessWidget {
                       _showInfoDialog(
                         context,
                         'Terms of Service',
-                        'By using FixHub, you agree to our standard terms governing service bookings, payments, and cancellations. All services are performed by verified independent professionals.',
+                        'By using HelpTab, you agree to our standard terms governing service bookings, payments, and cancellations. All services are performed by verified independent professionals.',
                       );
                     },
                   ),
@@ -189,7 +189,7 @@ class AboutScreen extends StatelessWidget {
                       _showInfoDialog(
                         context,
                         'Privacy Policy',
-                        'FixHub values your privacy. We collect only necessary details such as contact info and service addresses to fulfill bookings securely and never sell your personal information.',
+                        'HelpTab values your privacy. We collect only necessary details such as contact info and service addresses to fulfill bookings securely and never sell your personal information.',
                       );
                     },
                   ),
@@ -197,12 +197,12 @@ class AboutScreen extends StatelessWidget {
                   _LinkRow(
                     icon: Icons.mail_outline_rounded,
                     title: 'Contact Support',
-                    subtitle: 'support@fixhub.in',
+                    subtitle: 'support@helptab.in',
                     onTap: () {
                       _showInfoDialog(
                         context,
                         'Contact Support',
-                        'Need assistance? Reach out to our customer care team at support@fixhub.in or open a ticket from the Support tab.',
+                        'Need assistance? Reach out to our customer care team at support@helptab.in or open a ticket from the Support tab.',
                       );
                     },
                   ),
@@ -212,7 +212,7 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.xl),
             const Text(
-              '© 2026 FixHub Technologies Inc. All rights reserved.',
+              '© 2026 HelpTab Technologies Inc. All rights reserved.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

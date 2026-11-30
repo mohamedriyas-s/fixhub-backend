@@ -8,10 +8,10 @@ import { Providers } from './providers';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'HelpTap Admin',
-  description: 'HelpTap Admin Panel — Manage technicians, bookings, and services',
+  title: 'HelpTab Admin',
+  description: 'HelpTab Admin Panel — Manage technicians, bookings, and services',
   icons: {
-    icon: '/images/icon-reversed-navy-bg.svg',
+    icon: '/images/admin-logo.svg',
   },
 };
 

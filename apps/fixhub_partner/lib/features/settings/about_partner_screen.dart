@@ -13,7 +13,7 @@ class AboutPartnerScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const FpSurfaceAppBar(
-        title: 'About FixHub Partner',
+        title: 'About HelpTab Partner',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -47,7 +47,7 @@ class AboutPartnerScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             const Text(
-              'FixHub Partner',
+              'HelpTab Partner',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
@@ -116,7 +116,7 @@ class AboutPartnerScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
-                    'FixHub Partner connects certified service professionals with local customers seeking high quality repairs. Manage your jobs, accept leads, track earnings, and request additional job charges transparently.',
+                    'HelpTab Partner connects certified service professionals with local customers seeking high quality repairs. Manage your jobs, accept leads, track earnings, and request additional job charges transparently.',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
@@ -177,7 +177,7 @@ class AboutPartnerScreen extends StatelessWidget {
                       _showInfoDialog(
                         context,
                         'Partner Terms',
-                        'FixHub Partners agree to maintain high professional standards, arrive on time, use genuine parts, and adhere to agreed pricing and safety protocols.',
+                        'HelpTab Partners agree to maintain high professional standards, arrive on time, use genuine parts, and adhere to agreed pricing and safety protocols.',
                       );
                     },
                   ),
@@ -197,12 +197,12 @@ class AboutPartnerScreen extends StatelessWidget {
                   _PartnerLinkRow(
                     icon: Icons.support_agent_outlined,
                     title: 'Partner Helpdesk',
-                    subtitle: 'partner-support@fixhub.in',
+                    subtitle: 'partner-support@helptab.in',
                     onTap: () {
                       _showInfoDialog(
                         context,
                         'Partner Helpdesk',
-                        'For questions regarding payout reconciliation, verification documents, or active disputes, contact our partner team at partner-support@fixhub.in.',
+                        'For questions regarding payout reconciliation, verification documents, or active disputes, contact our partner team at partner-support@helptab.in.',
                       );
                     },
                   ),
@@ -212,7 +212,7 @@ class AboutPartnerScreen extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.xl),
             const Text(
-              '© 2026 FixHub Technologies Inc. All rights reserved.',
+              '© 2026 HelpTab Technologies Inc. All rights reserved.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

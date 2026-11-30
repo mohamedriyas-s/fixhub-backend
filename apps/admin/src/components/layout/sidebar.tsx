@@ -114,13 +114,18 @@ export function Sidebar() {
       <div className="flex h-14 items-center border-b border-[#E5E7EB] px-4">
         {collapsed ? (
           <img
-            src="/images/icon-reversed-navy-bg.svg"
-            alt="HelpTap"
-            className="h-7 w-7 flex-shrink-0 rounded-lg"
+            src="/images/admin-logo.svg"
+            alt="HelpTab"
+            className="h-8 w-8 flex-shrink-0 rounded-lg object-contain"
           />
         ) : (
-          <div className="flex items-center gap-2">
-            <img src="/images/logo-horizontal.svg" alt="HelpTap" className="h-8 w-auto" />
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/images/admin-logo.svg"
+              alt="HelpTab"
+              className="h-8 w-8 rounded-lg object-contain"
+            />
+            <span className="text-sm font-semibold tracking-tight text-[#111827]">HelpTab</span>
             <span className="text-[10px] font-medium text-[#9CA3AF] uppercase tracking-wider">
               Admin
             </span>

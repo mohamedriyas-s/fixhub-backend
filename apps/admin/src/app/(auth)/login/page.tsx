@@ -56,7 +56,11 @@ export default function LoginPage() {
         <div className="card p-8">
           {/* Logo */}
           <div className="mb-8 flex flex-col items-center gap-2">
-            <img src="/images/logo-horizontal.svg" alt="HelpTap" className="h-10 w-auto" />
+            <img
+              src="/images/admin-logo.svg"
+              alt="HelpTab"
+              className="h-20 w-20 rounded-2xl object-contain"
+            />
             <p className="text-sm text-[#9CA3AF]">Admin Operations Console</p>
           </div>
 
@@ -86,7 +90,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-[#9CA3AF]">
-          HelpTap Admin Panel · Restricted access
+          HelpTab Admin Panel · Restricted access
         </p>
       </div>
     </div>
