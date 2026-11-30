@@ -27,6 +27,12 @@ async function bootstrap() {
   const apiPrefix = configService.get<string>('apiPrefix', 'api');
   const apiVersion = configService.get<string>('apiVersion', 'v1');
 
+  // Trust first reverse-proxy hop (Render / load balancer) so req.ip reflects the real client IP
+  const expressApp = app.getHttpAdapter().getInstance();
+  if (typeof expressApp?.set === 'function') {
+    expressApp.set('trust proxy', 1);
+  }
+
   // Global prefix: /api/v1
   app.setGlobalPrefix(`${apiPrefix}/${apiVersion}`);
 

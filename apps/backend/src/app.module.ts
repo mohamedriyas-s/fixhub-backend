@@ -3,13 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 // Common modules
 import { ConfigModule } from './common/config/config.module';
 import { PrismaModule } from './common/database/prisma.module';
 // Common providers
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
@@ -85,8 +86,8 @@ import { UsersModule } from './modules/users/users.module';
     // Global roles guard (use @Roles() to restrict)
     { provide: APP_GUARD, useClass: RolesGuard },
 
-    // Global rate limiting
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Global rate limiting (tracks IP + email/userId)
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
   ],
 })
 export class AppModule {}
