@@ -75,4 +75,9 @@ class BookingRepositoryImpl implements BookingRepository {
     final data = await _remoteDataSource.updateIssueDetails(bookingId, description: description);
     return BookingModel.fromJson(data);
   }
+
+  @override
+  Future<void> deleteBookingMedia(String bookingId, String mediaId) async {
+    await _remoteDataSource.deleteBookingMedia(bookingId, mediaId);
+  }
 }

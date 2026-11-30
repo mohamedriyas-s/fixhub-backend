@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -11,6 +12,7 @@ class TechnicianProfile {
   final String id;
   final bool isAvailable;
   final String verificationStatus;
+  final String? verificationNote;
   final double rating;
   final int totalJobs;
   final String? profilePictureUrl;
@@ -25,6 +27,7 @@ class TechnicianProfile {
     required this.id,
     required this.isAvailable,
     required this.verificationStatus,
+    this.verificationNote,
     required this.rating,
     required this.totalJobs,
     this.profilePictureUrl,
@@ -43,6 +46,7 @@ class TechnicianProfile {
       id: json['id']?.toString() ?? '',
       isAvailable: json['isAvailable'] as bool? ?? false,
       verificationStatus: json['verificationStatus'] as String? ?? 'PENDING',
+      verificationNote: json['verificationNote'] as String?,
       rating: double.tryParse(json['rating']?.toString() ?? '') ?? 0.0,
       totalJobs: int.tryParse(json['totalJobs']?.toString() ?? '') ?? 0,
       profilePictureUrl: json['profilePictureUrl'] as String?,
@@ -148,6 +152,52 @@ class ProfileRepository {
       ApiEndpoints.technicianServiceAreas,
       data: data,
     );
+  }
+
+  /// Uploads technician profile image via two-step presigned S3 flow and persists URL.
+  Future<String> uploadProfileImage(File imageFile) async {
+    final fileName = imageFile.path.split(RegExp(r'[/\\]')).last;
+    final sizeBytes = await imageFile.length();
+    final dotIdx = fileName.lastIndexOf('.');
+    final ext = dotIdx >= 0 ? fileName.substring(dotIdx + 1).toLowerCase() : '';
+    final contentType = switch (ext) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+
+    final prepResp = await _dio.post(
+      '/users/profile-image',
+      data: {'fileName': fileName, 'contentType': contentType},
+    );
+    final prepData = unwrapMap(prepResp.data);
+    final uploadUrl = prepData['uploadUrl'] as String;
+    final s3Key = prepData['key'] as String;
+
+    final rawDio = Dio();
+    await rawDio.put(
+      uploadUrl,
+      data: imageFile.openRead(),
+      options: Options(
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': sizeBytes,
+        },
+      ),
+    );
+
+    final publicUrl = 'https://fixhub-uploads.s3.ap-south-1.amazonaws.com/$s3Key';
+    await _dio.post(
+      '/users/profile-image',
+      data: {
+        'fileName': fileName,
+        'contentType': contentType,
+        'imageUrl': publicUrl,
+      },
+    );
+
+    return publicUrl;
   }
 
   /// GET /technicians/specializations

@@ -24,6 +24,9 @@ void showPriceRevisionSheet(BuildContext context, Job job) {
   showAdditionalChargeSheet(context, job);
 }
 
+String _fmtAmount(double amount) =>
+    amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
 class _AdditionalChargeSheet extends ConsumerStatefulWidget {
   final Job job;
 
@@ -229,14 +232,14 @@ class _AdditionalChargeSheetState
                           children: [
                             _PriceSummaryRow(
                               label: 'Base Service Price',
-                              value: '₹${baseAmount.toStringAsFixed(0)}',
+                              value: '₹${_fmtAmount(baseAmount)}',
                               valueColor: AppColors.textSecondary,
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             _PriceSummaryRow(
                               label: 'Additional Charges',
                               value: additionalAmount > 0
-                                  ? '+ ₹${additionalAmount.toStringAsFixed(0)}'
+                                  ? '+ ₹${_fmtAmount(additionalAmount)}'
                                   : '₹0',
                               valueColor: additionalAmount > 0
                                   ? AppColors.warning
@@ -254,7 +257,7 @@ class _AdditionalChargeSheetState
                             ),
                             _PriceSummaryRow(
                               label: 'Total Payable Amount',
-                              value: '₹${totalPayable.toStringAsFixed(0)}',
+                              value: '₹${_fmtAmount(totalPayable)}',
                               valueColor: AppColors.textPrimary,
                               isTotal: true,
                             ),
@@ -281,6 +284,7 @@ class _AdditionalChargeSheetState
                           FilteringTextInputFormatter.allow(
                             RegExp(r'^\d*\.?\d{0,2}'),
                           ),
+                          LengthLimitingTextInputFormatter(9),
                         ],
                         onChanged: (_) => setState(() {}),
                         validator: (value) {

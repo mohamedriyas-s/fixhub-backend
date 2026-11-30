@@ -19,7 +19,6 @@ import '../../earnings/presentation/earnings_provider.dart';
 import '../../notifications/presentation/notification_provider.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/services/location_tracker.dart';
-import '../../../core/storage/local_storage.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -32,7 +31,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with WidgetsBindingObserver {
   bool _isTogglingAvailability = false;
   Timer? _pollTimer;
-  final Set<String> _shownBannerJobIds = <String>{};
 
   @override
   void initState() {
@@ -133,113 +131,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             : ((profile?.email != null && profile!.email!.trim().isNotEmpty)
                 ? profile.email!.trim()
                 : (user?.email?.trim() ?? '')));
-
-    // Listen for newly assigned jobs and notify the technician only for unacknowledged ones
-    ref.listen<AsyncValue<PaginatedJobs>>(myJobsProvider(null), (_, next) async {
-      final jobs = next.value?.items;
-      if (jobs == null || !mounted) return;
-      final assignedJobs =
-          jobs.where((j) => j.status.toUpperCase() == 'ASSIGNED').toList();
-      if (assignedJobs.isEmpty) return;
-
-      final messenger = ScaffoldMessenger.of(context);
-      final storage = ref.read(localStorageProvider);
-      final dismissedIds = await storage.getDismissedAssignedJobIds();
-      if (!mounted) return;
-
-      final unseenJobs = assignedJobs
-          .where((j) =>
-              !dismissedIds.contains(j.id) &&
-              !_shownBannerJobIds.contains(j.id))
-          .toList();
-      if (unseenJobs.isEmpty) return;
-
-      final unseenIds = unseenJobs.map((j) => j.id).toList();
-      _shownBannerJobIds.addAll(unseenIds);
-
-      final count = unseenJobs.length;
-      final controller = messenger.showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.work_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '🔧 $count new job${count > 1 ? 's' : ''} assigned! Tap to view.',
-                  style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF1F1F1F),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(
-            label: 'View',
-            textColor: Colors.white,
-            onPressed: () {
-              storage.addDismissedAssignedJobIds(unseenIds);
-              context.go('/jobs');
-            },
-          ),
-        ),
-      );
-      controller.closed.then((reason) {
-        if (reason == SnackBarClosedReason.action ||
-            reason == SnackBarClosedReason.swipe ||
-            reason == SnackBarClosedReason.dismiss) {
-          storage.addDismissedAssignedJobIds(unseenIds);
-        }
-      });
-    });
-
-    // Listen for newly received unread notifications and pop up a notification banner
-    ref.listen<int>(unreadCountProvider, (previous, current) {
-      if ((previous ?? 0) < current) {
-        final notifs = ref.read(notificationsProvider).value;
-        final latest = (notifs != null && notifs.isNotEmpty) ? notifs.first : null;
-        if (latest != null && !latest.isRead) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    latest.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white),
-                  ),
-                  if (latest.body.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        latest.body,
-                        style: const TextStyle(fontSize: 13, color: Colors.white70),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF1F1F1F),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              duration: const Duration(seconds: 5),
-              action: SnackBarAction(
-                label: 'Open',
-                textColor: Colors.white,
-                onPressed: () {
-                  ref.read(notificationsProvider.notifier).markAsRead(latest.id);
-                  context.push('/notifications');
-                },
-              ),
-            ),
-          );
-        }
-      }
-    });
 
     return Scaffold(
       backgroundColor: AppColors.background,

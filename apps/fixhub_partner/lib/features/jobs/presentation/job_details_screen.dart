@@ -25,6 +25,9 @@ import 'job_provider.dart';
 import 'price_revision_sheet.dart';
 import 'verify_otp_sheet.dart';
 
+String _fmtAmt(double amount) =>
+    amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
 class JobDetailsScreen extends ConsumerWidget {
   final String jobId;
 
@@ -404,7 +407,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           Text(
-                            '₹${job.totalAmount.toStringAsFixed(0)}',
+                            '₹${_fmtAmt(job.totalAmount)}',
                             style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(
                                   color: AppColors.primary,
@@ -475,7 +478,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Base Service Price', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                                  Text('₹${job.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                  Text('₹${_fmtAmt(job.totalAmount)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -484,7 +487,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                                 children: [
                                   const Text('Additional Charges', style: TextStyle(color: AppColors.warning, fontSize: 13, fontWeight: FontWeight.w500)),
                                   Text(
-                                    '+ ₹${(job.additionalAmount ?? (job.revisedAmount! - job.totalAmount)).clamp(0, double.infinity).toStringAsFixed(0)}',
+                                    '+ ₹${_fmtAmt((job.additionalAmount ?? (job.revisedAmount! - job.totalAmount)).clamp(0, double.infinity).toDouble())}',
                                     style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700, fontSize: 13),
                                   ),
                                 ],
@@ -494,7 +497,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Final Payable Amount', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                                  Text('₹${job.revisedAmount!.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                  Text('₹${_fmtAmt(job.revisedAmount!)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                                 ],
                               ),
                             ],
@@ -568,7 +571,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Customer approved additional charges. Revised total is ₹${job.totalAmount.toStringAsFixed(0)}. You may proceed with the work.',
+                                    'Customer approved additional charges. Revised total is ₹${_fmtAmt(job.totalAmount)}. You may proceed with the work.',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,

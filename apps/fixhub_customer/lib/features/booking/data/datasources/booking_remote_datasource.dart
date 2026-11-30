@@ -61,6 +61,10 @@ class BookingRemoteDataSource {
     return _extractData(response.data);
   }
 
+  Future<void> deleteBookingMedia(String bookingId, String mediaId) async {
+    await _dio.delete(ApiEndpoints.bookingMediaItem(bookingId, mediaId));
+  }
+
   Future<Map<String, dynamic>> cancelBooking(String id, String reason) async {
     final response = await _dio.patch(
       ApiEndpoints.bookingStatus(id), 

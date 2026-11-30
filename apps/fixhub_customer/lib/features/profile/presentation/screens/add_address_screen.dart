@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/config/theme/app_colors.dart';
@@ -140,7 +141,7 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
             .read(locationRepositoryProvider)
             .validateServiceArea(pincode, lat: _latitude, lng: _longitude);
 
-        if (!areaResult.isServiceable) {
+        if (!areaResult.isCovered) {
           if (mounted) {
             FixHubSnackbar.error(
               context,
@@ -355,9 +356,13 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
               label: 'Pincode',
               hint: 'e.g. 560001',
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
               validator: (value) {
                 if (value == null || value.isEmpty) return 'Required';
-                if (value.length != 6 || int.tryParse(value) == null) return 'Must be 6 digits';
+                if (!RegExp(r'^\d{6}$').hasMatch(value)) return 'Must be 6 digits';
                 return null;
               },
             ),

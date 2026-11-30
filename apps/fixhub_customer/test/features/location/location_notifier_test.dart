@@ -215,6 +215,46 @@ void main() {
       expect(notifier.state.currentPincode, '600001');
       expect(notifier.state.currentCity, 'Chennai');
     });
+
+    test('allows covered pincode even when 0 online technicians are available', () async {
+      when(() => mockRepository.getAddressFromPincode('600110')).thenAnswer(
+        (_) async => {
+          'name': 'Ponniammanmedu',
+          'district': 'Tiruvallur',
+          'state': 'Tamil Nadu',
+          'pincode': '600110',
+          'city': 'Ponniammanmedu, Tiruvallur, Tamil Nadu, 600110',
+        },
+      );
+
+      when(() => mockRepository.validateServiceArea('600110', lat: any(named: 'lat'), lng: any(named: 'lng'))).thenAnswer(
+        (_) async => const ServiceAreaValidationModel(
+          pincode: '600110',
+          isCovered: true,
+          isServiceable: false,
+          hasTechnicianCoverage: false,
+          activeTechnicianCount: 0,
+          reason: 'NO_ACTIVE_TECHNICIAN_COVERAGE',
+        ),
+      );
+
+      final notifier = LocationNotifier(mockRepository, mockLocalStorage);
+      await Future<void>.delayed(Duration.zero);
+
+      await notifier.validateManualPincode('600110');
+
+      expect(notifier.state.status, LocationStatus.valid);
+      expect(notifier.state.currentPincode, '600110');
+      expect(notifier.state.serviceAreaResult?.isCovered, isTrue);
+      expect(notifier.state.serviceAreaResult?.isServiceable, isFalse);
+      expect(notifier.state.errorMessage, isNull);
+
+      verify(() => mockLocalStorage.saveLocation(
+            pincode: '600110',
+            status: 'valid',
+            city: 'Ponniammanmedu, Tiruvallur, Tamil Nadu, 600110',
+          )).called(1);
+    });
   });
 }
 

@@ -13,4 +13,5 @@ abstract class BookingRepository {
   Future<bool> checkTechniciansAvailable(String subServiceId, String pincode);
   Future<void> cancelDraft(String bookingId);
   Future<BookingModel> updateIssueDetails(String bookingId, {String? description});
+  Future<void> deleteBookingMedia(String bookingId, String mediaId);
 }

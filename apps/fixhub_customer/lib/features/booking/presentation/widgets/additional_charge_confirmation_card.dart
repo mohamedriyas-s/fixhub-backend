@@ -60,6 +60,9 @@ class _AdditionalChargeConfirmationCardState
   // Customer already paid the initial base price, so final payable now is the additional charge.
   double get _payableAmount => _additionalCharge;
 
+  String _fmt(double amount) =>
+      amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
   Future<void> _handleApprove() async {
     setState(() => _isApproving = true);
     try {
@@ -94,7 +97,7 @@ class _AdditionalChargeConfirmationCardState
       context: context,
       title: 'Reject Additional Charges?',
       message:
-          'The technician will be notified to proceed with only the original agreed service scope at ₹${_basePrice.toStringAsFixed(0)}. No additional work or charges will be applied.',
+          'The technician will be notified to proceed with only the original agreed service scope at ₹${_fmt(_basePrice)}. No additional work or charges will be applied.',
       confirmLabel: 'Reject Charges',
       cancelLabel: 'Keep Reviewing',
       isDangerous: true,
@@ -296,7 +299,7 @@ class _AdditionalChargeConfirmationCardState
                 ],
               ),
               Text(
-                '₹${_basePrice.toStringAsFixed(0)}',
+                '₹${_fmt(_basePrice)}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -318,7 +321,7 @@ class _AdditionalChargeConfirmationCardState
                     ),
               ),
               Text(
-                '+ ₹${_additionalCharge.toStringAsFixed(0)}',
+                '+ ₹${_fmt(_additionalCharge)}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.warning,
                       fontWeight: FontWeight.w700,
@@ -344,7 +347,7 @@ class _AdditionalChargeConfirmationCardState
                     ),
               ),
               Text(
-                '₹${_totalAmount.toStringAsFixed(0)}',
+                '₹${_fmt(_totalAmount)}',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
@@ -381,7 +384,7 @@ class _AdditionalChargeConfirmationCardState
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      '₹${_totalAmount.toStringAsFixed(0)} total − ₹${_basePrice.toStringAsFixed(0)} paid upfront',
+                      '₹${_fmt(_totalAmount)} total − ₹${_fmt(_basePrice)} paid upfront',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: AppColors.textSecondary,
                             fontSize: 11,
@@ -390,7 +393,7 @@ class _AdditionalChargeConfirmationCardState
                   ],
                 ),
                 Text(
-                  '₹${_payableAmount.toStringAsFixed(0)}',
+                  '₹${_fmt(_payableAmount)}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: AppColors.buttonPrimary,
@@ -404,7 +407,7 @@ class _AdditionalChargeConfirmationCardState
 
           // ── Action Buttons ──────────────────────────────────────
           FixHubButton(
-            label: 'Approve Additional Charges',
+            label: 'Accept Additional Charges',
             isLoading: _isApproving,
             onPressed: isBusy ? null : _handleApprove,
           ),

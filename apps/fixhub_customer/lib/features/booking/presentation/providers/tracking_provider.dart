@@ -93,7 +93,7 @@ class BookingTracking extends _$BookingTracking {
         final lat = double.tryParse(data['latitude'].toString());
         final lng = double.tryParse(data['longitude'].toString());
 
-        if (lat != null && lng != null) {
+        if (lat != null && lng != null && ref.mounted) {
           state = state.copyWith(technicianLocation: LatLng(lat, lng));
         }
       }
@@ -116,7 +116,9 @@ class BookingTracking extends _$BookingTracking {
     dataSource.joinBooking(bookingId);
     dataSource.connect(token, onConnected: () {
       dataSource.joinBooking(bookingId);
-      state = state.copyWith(isConnected: true);
+      if (ref.mounted) {
+        state = state.copyWith(isConnected: true);
+      }
     });
   }
 }

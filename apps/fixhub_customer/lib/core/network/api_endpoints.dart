@@ -31,6 +31,7 @@ class ApiEndpoints {
   static String bookingIssue(String id) => '/bookings/$id/issue';
   static String bookingMedia(String id) => '/bookings/$id/media';
   static String bookingMediaBatch(String id) => '/bookings/$id/media/batch';
+  static String bookingMediaItem(String id, String mediaId) => '/bookings/$id/media/$mediaId';
   static String bookingStatus(String id) => '/bookings/$id/status';
   static const String bookingHistory = '/bookings/history';
   static String bookingReview(String id) => '/bookings/$id/review';

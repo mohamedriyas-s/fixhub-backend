@@ -138,9 +138,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
+    final raw = response.message?.trim();
+    final friendlyMsg = (raw == null ||
+            raw.isEmpty ||
+            raw.toLowerCase() == 'undefined' ||
+            raw.toLowerCase() == 'null')
+        ? 'Payment was cancelled. Please tap Retry Payment to try again.'
+        : raw;
     setState(() {
       _isProcessing = false;
-      _errorMessage = response.message ?? 'Payment was cancelled or failed';
+      _errorMessage = friendlyMsg;
     });
     if (mounted) {
       FixHubSnackbar.error(context, _errorMessage!);

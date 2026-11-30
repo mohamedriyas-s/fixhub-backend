@@ -115,6 +115,9 @@ class BookingFlowNotifier extends StateNotifier<BookingFlowState> {
         'scheduledDate': scheduledDate,
         'scheduledSlot': scheduledSlot,
         'description': state.description,
+        if (state.issueTags.isNotEmpty) 'issueTags': state.issueTags,
+        if (state.contactNumber != null && state.contactNumber!.trim().isNotEmpty)
+          'contactNumber': state.contactNumber!.trim(),
       };
       
       final draft = await repo.createDraft(payload);

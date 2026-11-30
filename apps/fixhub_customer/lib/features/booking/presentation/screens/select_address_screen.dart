@@ -106,25 +106,15 @@ class _SelectAddressScreenState extends ConsumerState<SelectAddressScreen> {
         .read(locationRepositoryProvider)
         .validateServiceArea(pincode, lat: _selectedAddress!.latitude, lng: _selectedAddress!.longitude);
 
-    if (!serviceAreaCheck.isServiceable) {
+    if (!serviceAreaCheck.isCovered) {
       if (!mounted) return;
       setState(() => _isChecking = false);
       _showUnserviceableAreaSheet(pincode);
       return;
     }
 
-    // 2. Check if verified, active technicians are available for this service
-    final isAvailable = await ref
-        .read(bookingRepositoryProvider)
-        .checkTechniciansAvailable(subServiceId, pincode);
-
     if (!mounted) return;
     setState(() => _isChecking = false);
-
-    if (!isAvailable) {
-      _showNoTechniciansSheet(pincode);
-      return;
-    }
 
     ref.read(bookingFlowProvider.notifier).setAddress(_selectedAddress!);
     context.push(RouteNames.selectSlot);

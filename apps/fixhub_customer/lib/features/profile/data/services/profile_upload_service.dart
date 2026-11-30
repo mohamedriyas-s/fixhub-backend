@@ -90,6 +90,11 @@ class ProfileUploadService {
     await _dio.patch('/users/me', data: data);
   }
 
+  /// Removes the user's profile picture via DELETE /users/profile-image.
+  Future<void> removeProfileImage() async {
+    await _dio.delete('/users/profile-image');
+  }
+
   String _contentType(String ext) => switch (ext) {
         'jpg' || 'jpeg' => 'image/jpeg',
         'png' => 'image/png',

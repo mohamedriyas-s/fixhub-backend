@@ -161,7 +161,7 @@ class LocationNotifier extends StateNotifier<LocationState> {
           ? address.city.trim()
           : pincode;
 
-      if (result.isServiceable) {
+      if (result.isCovered) {
         state = state.copyWith(
           status: LocationStatus.valid,
           currentPincode: pincode,
@@ -284,7 +284,7 @@ class LocationNotifier extends StateNotifier<LocationState> {
       final displayLocation =
           (city != null && city.trim().isNotEmpty) ? city.trim() : pincode;
 
-      if (result.isServiceable) {
+      if (result.isCovered) {
         state = state.copyWith(
           status: LocationStatus.valid,
           currentPincode: pincode,

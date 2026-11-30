@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/fixhub_button.dart';
 import '../../../../core/widgets/fixhub_card.dart';
 import '../../../../core/widgets/fixhub_snackbar.dart';
 import '../../../../core/widgets/fixhub_text_field.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/booking_flow_provider.dart';
 import '../providers/booking_provider.dart';
 
@@ -24,9 +26,42 @@ class BookingSummaryScreen extends ConsumerStatefulWidget {
 }
 
 class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _contactController;
   bool _isSubmitting = false;
 
+  @override
+  void initState() {
+    super.initState();
+    final flowContact = ref.read(bookingFlowProvider).contactNumber?.trim();
+    final userPhone = ref.read(authProvider).user?.phone.trim() ?? '';
+    // Strip +91 / non-digits if needed to keep 10-digit Indian mobile format
+    final rawDigits = (flowContact != null && flowContact.isNotEmpty)
+        ? flowContact
+        : userPhone.replaceAll(RegExp(r'\D'), '');
+    final initialPhone = rawDigits.length > 10
+        ? rawDigits.substring(rawDigits.length - 10)
+        : rawDigits;
+    _contactController = TextEditingController(text: initialPhone);
+    if (initialPhone.isNotEmpty && (flowContact == null || flowContact.isEmpty)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(bookingFlowProvider.notifier).setContactNumber(initialPhone);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _contactController.dispose();
+    super.dispose();
+  }
+
   Future<void> _proceedToPay(double total) async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
     setState(() => _isSubmitting = true);
     final repo = ref.read(bookingRepositoryProvider);
     try {
@@ -195,7 +230,12 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           GestureDetector(
-                            onTap: () => context.pop(),
+                            onTap: () {
+                              context.pop();
+                              if (context.mounted && context.canPop()) {
+                                context.pop();
+                              }
+                            },
                             child: Text(
                               'Change',
                               style: Theme.of(context)
@@ -244,11 +284,29 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                             ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      FixHubTextField(
-                        hint: 'Enter mobile number for technician',
-                        keyboardType: TextInputType.phone,
-                        onChanged: (val) =>
-                            ref.read(bookingFlowProvider.notifier).setContactNumber(val),
+                      Form(
+                        key: _formKey,
+                        child: FixHubTextField(
+                          controller: _contactController,
+                          hint: 'Enter 10-digit mobile number',
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
+                          validator: (val) {
+                            final v = val?.trim() ?? '';
+                            if (v.isEmpty) {
+                              return 'Contact number is required';
+                            }
+                            if (!RegExp(r'^[6-9]\d{9}$').hasMatch(v)) {
+                              return 'Enter a valid 10-digit mobile number';
+                            }
+                            return null;
+                          },
+                          onChanged: (val) =>
+                              ref.read(bookingFlowProvider.notifier).setContactNumber(val),
+                        ),
                       ),
                     ],
                   ),

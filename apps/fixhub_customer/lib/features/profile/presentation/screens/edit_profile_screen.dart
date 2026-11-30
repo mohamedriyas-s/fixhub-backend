@@ -26,6 +26,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late TextEditingController _phoneController;
 
   File? _pickedImage;
+  bool _removeExistingPhoto = false;
   bool _isUploading = false;
   bool _isSaving = false;
   double _uploadProgress = 0;
@@ -95,6 +96,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   _pickImage(ImageSource.camera);
                 },
               ),
+              if (_pickedImage != null ||
+                  (!_removeExistingPhoto &&
+                      (ref.read(authProvider).user?.profile?.profilePictureUrl?.isNotEmpty ??
+                          false))) ...[
+                const SizedBox(height: 12),
+                _SourceTile(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Remove Photo',
+                  onTap: () {
+                    Navigator.pop(context);
+                    setState(() {
+                      _pickedImage = null;
+                      _removeExistingPhoto = true;
+                    });
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -110,7 +128,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       maxWidth: 1024,
     );
     if (xfile != null && mounted) {
-      setState(() => _pickedImage = File(xfile.path));
+      setState(() {
+        _pickedImage = File(xfile.path);
+        _removeExistingPhoto = false;
+      });
     }
   }
 
@@ -123,7 +144,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     setState(() => _isSaving = true);
     try {
-      // Upload avatar first (if a new one was picked)
+      // Upload avatar first (if a new one was picked), or remove existing photo
       if (_pickedImage != null) {
         setState(() {
           _isUploading = true;
@@ -140,6 +161,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         } finally {
           setState(() => _isUploading = false);
         }
+      } else if (_removeExistingPhoto) {
+        await service.removeProfileImage();
       }
 
       // Update name/email
@@ -178,7 +201,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    final existingAvatarUrl = user?.profile?.profilePictureUrl;
+    final existingAvatarUrl =
+        _removeExistingPhoto ? null : user?.profile?.profilePictureUrl;
     final displayName = user?.displayName ?? 'Customer';
     final firstLetter = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'C';
 

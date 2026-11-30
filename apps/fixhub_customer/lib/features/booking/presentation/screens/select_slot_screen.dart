@@ -25,6 +25,7 @@ class _SelectSlotScreenState extends ConsumerState<SelectSlotScreen> {
   late DateTime _selectedDate;
   TimeSlotModel? _selectedSlot;
   late List<DateTime> _availableDates;
+  bool _isChecking = false;
 
   // All possible slots (2-hour windows, 9am-9pm)
   static const List<_RawSlot> _allSlots = [
@@ -70,6 +71,88 @@ class _SelectSlotScreenState extends ConsumerState<SelectSlotScreen> {
         isAvailable: !isPast,
       );
     }).toList();
+  }
+
+  Future<void> _confirmSlot() async {
+    final flowState = ref.read(bookingFlowProvider);
+    final service = flowState.selectedService;
+    final address = flowState.selectedAddress;
+    if (_selectedSlot == null || service == null || address == null) return;
+
+    setState(() => _isChecking = true);
+    final pincode = address.pincode.trim();
+    final isAvailable = await ref
+        .read(bookingRepositoryProvider)
+        .checkTechniciansAvailable(service.id, pincode);
+
+    if (!mounted) return;
+    setState(() => _isChecking = false);
+
+    if (!isAvailable) {
+      _showNoTechniciansSheet(pincode);
+      return;
+    }
+
+    ref.read(bookingFlowProvider.notifier).setSlot(_selectedSlot!);
+    context.push(RouteNames.bookingSummary);
+  }
+
+  void _showNoTechniciansSheet(String pincode) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      backgroundColor: AppColors.elevatedSurface,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.engineering_outlined,
+                size: 32,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'No Technicians Available',
+              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Currently, there are no active technicians available for this service slot in your area ($pincode). Please try selecting a different time slot or check back later.',
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            FixHubButton(
+              label: 'Select Different Slot',
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -385,17 +468,14 @@ class _SelectSlotScreenState extends ConsumerState<SelectSlotScreen> {
                     ),
                   ],
                   FixHubButton(
-                    label: 'Confirm & Continue',
+                    label: _isChecking ? 'Checking Availability...' : 'Confirm & Continue',
+                    isLoading: _isChecking,
                     onPressed: (_selectedSlot != null &&
                             _selectedSlot!.isAvailable &&
+                            !_isChecking &&
                             bookingFlowState.selectedService != null &&
                             bookingFlowState.selectedAddress != null)
-                        ? () {
-                            ref
-                                .read(bookingFlowProvider.notifier)
-                                .setSlot(_selectedSlot!);
-                            context.push(RouteNames.bookingSummary);
-                          }
+                        ? () => _confirmSlot()
                         : null,
                   ),
                 ],

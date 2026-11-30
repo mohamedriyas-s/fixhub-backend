@@ -256,13 +256,16 @@ class _BookingCard extends StatelessWidget {
                             color: AppColors.textSecondary,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            DateFormat('MMM d, yyyy · hh:mm a')
-                                .format(booking.scheduledDate),
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.textSecondary,
-                                    ),
+                          Expanded(
+                            child: Text(
+                              '${DateFormat('MMM d, yyyy').format(booking.scheduledDate)} · ${booking.scheduledSlot}',
+                              style:
+                                  Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),

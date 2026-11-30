@@ -18,10 +18,14 @@ class BookingModel {
     required this.scheduledDate,
     required this.scheduledSlot,
     this.description,
+    this.issueTags = const [],
+    this.contactNumber,
     required this.totalAmount,
+    this.platformFee = 0.0,
     this.notes,
     this.revisedAmount,
     this.additionalAmount,
+    this.approvedAdditionalAmount,
     this.priceRevisionDescription,
     this.priceRevisionNote,
     this.completedAt,
@@ -57,13 +61,19 @@ class BookingModel {
   final DateTime scheduledDate;
   final String scheduledSlot;
   final String? description;
+  final List<String> issueTags;
+  final String? contactNumber;
   @JsonKey(fromJson: _parseDouble)
   final double totalAmount;
+  @JsonKey(fromJson: _parseDouble)
+  final double platformFee;
   final String? notes;
   @JsonKey(fromJson: _parseNullableDouble)
   final double? revisedAmount;
   @JsonKey(fromJson: _parseNullableDouble)
   final double? additionalAmount;
+  @JsonKey(fromJson: _parseNullableDouble)
+  final double? approvedAdditionalAmount;
   final String? priceRevisionDescription;
   final String? priceRevisionNote;
   final DateTime? completedAt;

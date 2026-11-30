@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/theme/app_colors.dart';
 import '../../../core/config/theme/app_radius.dart';
@@ -50,6 +51,9 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
   late final TextEditingController _amountCtrl;
   bool _isLoading = false;
 
+  String _fmt(double amount) =>
+      amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +62,7 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
         widget.job.additionalAmount ??
         0.0;
     _amountCtrl = TextEditingController(
-      text: defaultAmount > 0 ? defaultAmount.toStringAsFixed(0) : '0',
+      text: defaultAmount > 0 ? _fmt(defaultAmount) : '0',
     );
   }
 
@@ -78,11 +82,20 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
 
   Future<void> _confirmAndFinalize(String paymentMethod) async {
     final amount = _enteredAmount;
+    if (amount < 0 || amount > 100000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Final additional amount must be between ₹0 and ₹100,000'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     final isCash = paymentMethod == 'CASH';
 
     final message = isCash
-        ? 'Customer will pay ₹${amount.toStringAsFixed(0)} in cash directly to you. Are you sure ₹${amount.toStringAsFixed(0)} is the final amount?'
-        : 'Customer will receive a quotation of ₹${amount.toStringAsFixed(0)} to pay online. Are you sure ₹${amount.toStringAsFixed(0)} is the final amount?';
+        ? 'Customer will pay ₹${_fmt(amount)} in cash directly to you. Are you sure ₹${_fmt(amount)} is the final amount?'
+        : 'Customer will receive a quotation of ₹${_fmt(amount)} to pay online. Are you sure ₹${_fmt(amount)} is the final amount?';
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -198,7 +211,7 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('Base Service (Paid)', style: TextStyle(color: AppColors.textSecondary)),
-                    Text('₹${_basePrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('₹${_fmt(_basePrice)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   ],
                 ),
                 if (appealed != null && appealed > 0) ...[
@@ -207,7 +220,7 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Initial Estimate Appeal', style: TextStyle(color: AppColors.textSecondary)),
-                      Text('~ ₹${appealed.toStringAsFixed(0)}', style: const TextStyle(color: AppColors.info)),
+                      Text('~ ₹${_fmt(appealed)}', style: const TextStyle(color: AppColors.info)),
                     ],
                   ),
                 ],
@@ -227,6 +240,10 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
           TextField(
             controller: _amountCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+              LengthLimitingTextInputFormatter(9),
+            ],
             decoration: InputDecoration(
               prefixText: '₹ ',
               hintText: '0',
