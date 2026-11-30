@@ -449,7 +449,11 @@ export default function TechnicianProfilePage({ params }: { params: Promise<{ id
           if (!tech) return;
           if (actionState.type === 'verify') {
             verifyMutation.mutate(
-              { id: tech.id, status: 'VERIFIED' },
+              {
+                id: tech.id,
+                status: 'VERIFIED',
+                verificationNote: note?.trim() ? note.trim() : undefined,
+              },
               {
                 onSuccess: () => {
                   toast.success('Technician verified');

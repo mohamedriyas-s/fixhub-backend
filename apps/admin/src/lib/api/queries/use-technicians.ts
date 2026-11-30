@@ -56,14 +56,17 @@ export function useVerifyTechnician() {
       id,
       status,
       rejectionNote,
+      verificationNote,
     }: {
       id: string;
       status: VerificationStatus;
       rejectionNote?: string;
+      verificationNote?: string;
     }) => {
       const { data } = await apiClient.patch(endpoints.admin.technicianVerify(id), {
         status,
         rejectionNote,
+        verificationNote,
       });
       return data;
     },
