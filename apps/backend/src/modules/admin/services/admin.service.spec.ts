@@ -92,6 +92,7 @@ describe('AdminService', () => {
         'tech-1',
         VerificationStatus.VERIFIED,
         undefined,
+        undefined,
       );
       expect(notificationService.sendPushNotification).toHaveBeenCalledWith(
         expect.objectContaining({

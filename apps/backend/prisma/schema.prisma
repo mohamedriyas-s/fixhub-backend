@@ -299,6 +299,7 @@ model Technician {
   isAvailable        Boolean            @default(false) @map("is_available")
   verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
   rejectionNote      String?            @map("rejection_note")
+  verificationNote   String?            @map("verification_note")
   rating             Decimal            @default(0) @db.Decimal(3, 2) // 0.00 – 5.00
   totalJobs          Int                @default(0) @map("total_jobs")
   // Live location — updated by mobile GPS
@@ -475,12 +476,16 @@ model Booking {
   scheduledDate     DateTime           @map("scheduled_date") @db.Date
   scheduledSlot     String             @map("scheduled_slot") // e.g., "10:00-12:00"
   description       String?
+  issueTags         String[]           @default([]) @map("issue_tags")
+  contactNumber     String?            @map("contact_number") @db.VarChar(20)
   totalAmount       Decimal            @map("total_amount") @db.Decimal(10, 2)
+  platformFee       Decimal            @default(0) @map("platform_fee") @db.Decimal(10, 2)
   notes             String? // Internal notes (admin/technician)
   // Price revision / Extra charge — technician appeals approximate amount after inspection
   appealedAmount           Decimal?           @map("appealed_amount") @db.Decimal(10, 2)
   revisedAmount            Decimal?           @map("revised_amount") @db.Decimal(10, 2)
   additionalAmount         Decimal?           @map("additional_amount") @db.Decimal(10, 2)
+  approvedAdditionalAmount Decimal?           @map("approved_additional_amount") @db.Decimal(10, 2)
   finalAdditionalAmount    Decimal?           @map("final_additional_amount") @db.Decimal(10, 2)
   extraChargePaymentMethod String?            @map("extra_charge_payment_method") // ONLINE, CASH
   extraChargePaidAt        DateTime?          @map("extra_charge_paid_at")

@@ -300,7 +300,12 @@ export class AdminRepository {
     });
   }
 
-  async verifyTechnician(id: string, status: VerificationStatus, rejectionNote?: string) {
+  async verifyTechnician(
+    id: string,
+    status: VerificationStatus,
+    rejectionNote?: string,
+    verificationNote?: string,
+  ) {
     return this.prisma.technician.update({
       where: { id },
       data: {
@@ -308,6 +313,9 @@ export class AdminRepository {
         ...(status === VerificationStatus.REJECTED && rejectionNote
           ? { rejectionNote }
           : { rejectionNote: null }),
+        ...(status === VerificationStatus.VERIFIED
+          ? { verificationNote: verificationNote ?? null }
+          : {}),
         ...(status === VerificationStatus.VERIFIED && { isAvailable: false }), // Reset availability on status change
       },
       include: {

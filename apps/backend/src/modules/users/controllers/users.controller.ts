@@ -11,13 +11,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -66,30 +60,28 @@ export class UsersController {
     @Body() dto: ProfileImageDto,
     @Req() request: Request,
   ) {
-    return this.usersService.createProfileImageUpload(
-      user.userId,
-      dto,
-      this.auditContext(request),
-    );
+    return this.usersService.createProfileImageUpload(user.userId, dto, this.auditContext(request));
+  }
+
+  @Delete('profile-image')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Remove authenticated user profile image' })
+  @ApiResponse({ status: 200, description: 'Profile image removed' })
+  removeProfileImage(@CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+    return this.usersService.removeProfileImage(user.userId, this.auditContext(request));
   }
 
   @Get('presigned-get-url')
   @ApiOperation({ summary: 'Get a short-lived presigned URL for downloading/viewing S3 media' })
   @ApiResponse({ status: 200, description: 'Presigned URL returned' })
-  getPresignedGetUrl(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query('url') url: string,
-  ) {
+  getPresignedGetUrl(@CurrentUser() user: AuthenticatedUser, @Query('url') url: string) {
     return this.usersService.getPresignedGetUrl(url);
   }
 
   @Get('addresses')
   @ApiOperation({ summary: 'List customer addresses' })
   @ApiResponse({ status: 200, description: 'Customer addresses returned' })
-  listAddresses(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query() query: AddressQueryDto,
-  ) {
+  listAddresses(@CurrentUser() user: AuthenticatedUser, @Query() query: AddressQueryDto) {
     return this.usersService.listAddresses(user.userId, query);
   }
 
@@ -114,12 +106,7 @@ export class UsersController {
     @Body() dto: UpdateAddressDto,
     @Req() request: Request,
   ) {
-    return this.usersService.updateAddress(
-      user.userId,
-      id,
-      dto,
-      this.auditContext(request),
-    );
+    return this.usersService.updateAddress(user.userId, id, dto, this.auditContext(request));
   }
 
   @Delete('addresses/:id')
@@ -156,11 +143,7 @@ export class UsersController {
     @Body() dto: DeviceTokenDto,
     @Req() request: Request,
   ) {
-    return this.usersService.registerDeviceToken(
-      user.userId,
-      dto,
-      this.auditContext(request),
-    );
+    return this.usersService.registerDeviceToken(user.userId, dto, this.auditContext(request));
   }
 
   @Delete('device-token')

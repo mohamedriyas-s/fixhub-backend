@@ -192,9 +192,19 @@ export class AdminService {
     }
   }
 
-  async verifyTechnician(id: string, status: VerificationStatus, rejectionNote?: string) {
+  async verifyTechnician(
+    id: string,
+    status: VerificationStatus,
+    rejectionNote?: string,
+    verificationNote?: string,
+  ) {
     try {
-      const result = await this.adminRepository.verifyTechnician(id, status, rejectionNote);
+      const result = await this.adminRepository.verifyTechnician(
+        id,
+        status,
+        rejectionNote,
+        verificationNote,
+      );
       this.eventEmitter.emit('technician.verified', id);
 
       if (status === VerificationStatus.VERIFIED) {
@@ -202,17 +212,18 @@ export class AdminService {
           AdminNotifType.TECHNICIAN_VERIFIED,
           '✅ Technician Verified',
           `Technician ID ${id} has been verified and is now active.`,
-          { technicianId: id, status },
+          { technicianId: id, status, verificationNote },
         );
 
         if (result.user?.id && this.notificationService) {
+          const noteSuffix = verificationNote ? ` Note: ${verificationNote}` : '';
           await this.notificationService
             .sendPushNotification({
               userId: result.user.id,
               title: 'Account Verified! 🎉',
-              body: 'Your technician account has been verified. You can now go online and accept jobs!',
+              body: `Your technician account has been verified. You can now go online and accept jobs!${noteSuffix}`,
               type: NotificationType.SYSTEM,
-              payload: { technicianId: id, status, screen: 'dashboard' },
+              payload: { technicianId: id, status, verificationNote, screen: 'dashboard' },
             })
             .catch((err) => {
               this.logger.warn(

@@ -1,6 +1,4 @@
-import {
-  Body, Controller, Delete, Get, Param, Patch, Post, Query, Req,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
@@ -82,10 +80,7 @@ export class AdminController {
   @Patch('customers/:userId/status')
   @ApiOperation({ summary: 'Activate/Block customer' })
   @ApiParam({ name: 'userId', description: 'User id of the customer' })
-  async updateCustomerStatus(
-    @Param('userId') userId: string,
-    @Body() dto: UpdateUserStatusDto,
-  ) {
+  async updateCustomerStatus(@Param('userId') userId: string, @Body() dto: UpdateUserStatusDto) {
     return this.adminService.updateUserStatus(userId, dto.isActive);
   }
 
@@ -140,21 +135,20 @@ export class AdminController {
   @Patch('technicians/:userId/status')
   @ApiOperation({ summary: 'Activate/Suspend technician' })
   @ApiParam({ name: 'userId', description: 'User id of the technician' })
-  async updateTechnicianStatus(
-    @Param('userId') userId: string,
-    @Body() dto: UpdateUserStatusDto,
-  ) {
+  async updateTechnicianStatus(@Param('userId') userId: string, @Body() dto: UpdateUserStatusDto) {
     return this.adminService.updateUserStatus(userId, dto.isActive);
   }
 
   @Patch('technicians/:id/verify')
   @ApiOperation({ summary: 'Verify or Reject a technician' })
   @ApiParam({ name: 'id', description: 'Technician id (not user id)' })
-  async verifyTechnician(
-    @Param('id') id: string,
-    @Body() dto: VerifyTechnicianDto,
-  ) {
-    return this.adminService.verifyTechnician(id, dto.status, dto.rejectionNote);
+  async verifyTechnician(@Param('id') id: string, @Body() dto: VerifyTechnicianDto) {
+    return this.adminService.verifyTechnician(
+      id,
+      dto.status,
+      dto.rejectionNote,
+      dto.verificationNote,
+    );
   }
 
   @Post('technicians/:id/specializations')
@@ -166,10 +160,7 @@ export class AdminController {
 
   @Delete('technicians/:id/specializations/:subServiceId')
   @ApiOperation({ summary: 'Remove specialization from technician' })
-  async removeSpecialization(
-    @Param('id') id: string,
-    @Param('subServiceId') subServiceId: string,
-  ) {
+  async removeSpecialization(@Param('id') id: string, @Param('subServiceId') subServiceId: string) {
     return this.adminService.removeSpecialization(id, subServiceId);
   }
 
@@ -181,10 +172,7 @@ export class AdminController {
 
   @Delete('technicians/:id/areas/:serviceAreaId')
   @ApiOperation({ summary: 'Remove service area from technician' })
-  async removeServiceArea(
-    @Param('id') id: string,
-    @Param('serviceAreaId') serviceAreaId: string,
-  ) {
+  async removeServiceArea(@Param('id') id: string, @Param('serviceAreaId') serviceAreaId: string) {
     return this.adminService.removeServiceArea(id, serviceAreaId);
   }
 

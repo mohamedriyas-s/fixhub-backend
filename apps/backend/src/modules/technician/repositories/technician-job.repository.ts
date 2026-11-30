@@ -12,6 +12,9 @@ const ACTIVE_JOB_STATUSES = [
   BookingStatus.EN_ROUTE,
   BookingStatus.ARRIVED,
   BookingStatus.IN_PROGRESS,
+  BookingStatus.PRICE_REVISION_PENDING,
+  BookingStatus.AWAITING_COMPLETION_VERIFICATION,
+  BookingStatus.PENDING_COLLECTION,
 ];
 
 /** Terminal job statuses — for history queries */

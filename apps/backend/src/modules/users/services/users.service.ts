@@ -135,6 +135,25 @@ export class UsersService {
     };
   }
 
+  async removeProfileImage(userId: string, context: AuditContext) {
+    const user = await this.requireActiveUser(userId);
+    if (user.role !== Role.ADMIN) {
+      await this.usersRepository.transaction(async (tx) => {
+        const updated = await this.usersRepository.updateProfileImage(tx, userId, user.role, null);
+        await this.usersRepository.createAuditLog(tx, {
+          userId,
+          action: 'UPDATE',
+          entity: user.role === Role.TECHNICIAN ? 'Technician' : 'Customer',
+          entityId: updated.id,
+          oldValue: this.toJson(user.role === Role.TECHNICIAN ? user.technician : user.customer),
+          newValue: this.toJson({ profilePictureUrl: null }),
+          context,
+        });
+      });
+    }
+    return { message: 'Profile image removed successfully' };
+  }
+
   async listAddresses(userId: string, query: AddressQueryDto) {
     const customer = await this.requireCustomer(userId);
     return this.usersRepository.listAddresses(customer.id, query);

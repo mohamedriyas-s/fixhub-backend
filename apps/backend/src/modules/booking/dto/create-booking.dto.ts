@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDateString,
   IsOptional,
   IsString,
@@ -32,6 +33,18 @@ export class CreateBookingDto {
   @IsString()
   @MaxLength(1000)
   description?: string;
+
+  @ApiPropertyOptional({ example: ['Noisy fan', 'Slow speed'], type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  issueTags?: string[];
+
+  @ApiPropertyOptional({ example: '9876543210' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[6-9]\d{9}$/, { message: 'Contact number must be a valid 10-digit mobile number' })
+  contactNumber?: string;
 }
 
 export class BookingSummaryDto extends CreateBookingDto {}

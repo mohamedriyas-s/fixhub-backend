@@ -49,7 +49,7 @@ export class UsersRepository {
     });
   }
 
-  updateProfileImage(tx: PrismaTx, userId: string, role: Role, imageUrl: string) {
+  updateProfileImage(tx: PrismaTx, userId: string, role: Role, imageUrl: string | null) {
     if (role === Role.TECHNICIAN) {
       return tx.technician.update({
         where: { userId },

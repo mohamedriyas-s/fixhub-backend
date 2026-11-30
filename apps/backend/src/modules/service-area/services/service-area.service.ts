@@ -1,7 +1,10 @@
 import { ErrorCodes } from '@fixhub/shared';
 import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 
-import { AdminNotificationService, AdminNotifType } from '../../admin/services/admin-notification.service';
+import {
+  AdminNotificationService,
+  AdminNotifType,
+} from '../../admin/services/admin-notification.service';
 import {
   CreateServiceAreaDto,
   RequestCoverageDto,
@@ -34,9 +37,10 @@ export class ServiceAreaService {
   }
 
   async validate(dto: ValidateServiceAreaDto) {
-    const cacheKey = dto.latitude && dto.longitude 
-      ? `validate:${dto.pincode}:${dto.latitude}:${dto.longitude}`
-      : `validate:${dto.pincode}`;
+    const cacheKey =
+      dto.latitude && dto.longitude
+        ? `validate:${dto.pincode}:${dto.latitude}:${dto.longitude}`
+        : `validate:${dto.pincode}`;
     const cached = await this.cacheService.get(cacheKey);
 
     if (cached) {
@@ -45,11 +49,11 @@ export class ServiceAreaService {
 
     let area = null;
     if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      area = await this.serviceAreaRepository.findByLocation(dto.latitude, dto.longitude, false);
+      area = await this.serviceAreaRepository.findByLocation(dto.latitude, dto.longitude, true);
     }
-    
+
     if (!area) {
-      area = await this.serviceAreaRepository.findByPincode(dto.pincode, false);
+      area = await this.serviceAreaRepository.findByPincode(dto.pincode, true);
     }
 
     if (!area) {

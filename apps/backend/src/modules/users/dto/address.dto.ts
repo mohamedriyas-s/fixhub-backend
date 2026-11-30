@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -47,6 +48,7 @@ export class CreateAddressDto {
   @ApiProperty({ example: '600001', minLength: 6, maxLength: 6 })
   @IsString()
   @Length(6, 6)
+  @Matches(/^\d{6}$/, { message: 'Pincode must be exactly 6 digits' })
   pincode!: string;
 
   @ApiProperty({ example: 13.0826802 })
@@ -106,6 +108,7 @@ export class UpdateAddressDto {
   @IsOptional()
   @IsString()
   @Length(6, 6)
+  @Matches(/^\d{6}$/, { message: 'Pincode must be exactly 6 digits' })
   pincode?: string;
 
   @ApiPropertyOptional({ example: 13.0826802 })

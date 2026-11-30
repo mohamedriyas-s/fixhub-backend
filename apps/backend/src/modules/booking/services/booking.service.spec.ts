@@ -192,7 +192,9 @@ describe('BookingService creation', () => {
 
     expect(result.booking.id).toBe(booking.id);
     expect(lockService.acquire).toHaveBeenCalledWith(
-      expect.stringContaining(`${address.id}:2099-07-20:${dto.scheduledSlot}`),
+      expect.stringContaining(
+        `slot:${serviceArea.id}:${dto.subServiceId}:2099-07-20:${dto.scheduledSlot}`,
+      ),
     );
     expect(repository.createBooking).toHaveBeenCalledWith(
       {},

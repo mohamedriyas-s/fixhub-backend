@@ -278,7 +278,10 @@ export class BookingRepository {
       scheduledDate: Date;
       scheduledSlot: string;
       description?: string;
+      issueTags?: string[];
+      contactNumber?: string;
       totalAmount: Prisma.Decimal | number;
+      platformFee?: Prisma.Decimal | number;
       status: BookingStatus;
       userId: string;
     },
@@ -292,7 +295,10 @@ export class BookingRepository {
         scheduledDate: data.scheduledDate,
         scheduledSlot: data.scheduledSlot,
         description: data.description,
+        issueTags: data.issueTags ?? [],
+        contactNumber: data.contactNumber,
         totalAmount: data.totalAmount,
+        platformFee: data.platformFee ?? 0,
         status: data.status,
         createdBy: data.userId,
         updatedBy: data.userId,
@@ -650,16 +656,19 @@ export class BookingRepository {
   }
 
   async approveRevision(tx: PrismaTx, bookingId: string, actorUserId: string) {
-    // First fetch the proposed revisedAmount, then promote it to totalAmount
-    const { revisedAmount } = await tx.booking.findUniqueOrThrow({
+    // Keep totalAmount as the upfront paid amount; record approved extra charge separately
+    const { totalAmount, revisedAmount, additionalAmount } = await tx.booking.findUniqueOrThrow({
       where: { id: bookingId },
-      select: { revisedAmount: true },
+      select: { totalAmount: true, revisedAmount: true, additionalAmount: true },
     });
+
+    const approvedExtra =
+      additionalAmount ?? Math.max(0, Number(revisedAmount ?? 0) - Number(totalAmount));
 
     return tx.booking.update({
       where: { id: bookingId },
       data: {
-        totalAmount: revisedAmount!,
+        approvedAdditionalAmount: approvedExtra,
         status: 'IN_PROGRESS',
         customerConsentAt: new Date(),
         slotDepartureAt: new Date(),

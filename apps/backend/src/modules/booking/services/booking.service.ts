@@ -85,7 +85,7 @@ export class BookingService {
 
   async createDraft(user: AuthenticatedUser, dto: CreateBookingDto) {
     const context = await this.validateCreationContext(user, dto);
-    const lockKey = this.slotLockKey(context.address.id, context.scheduledDate, dto.scheduledSlot);
+    const lockKey = `slot:${context.serviceArea.id}:${context.service.id}:${context.scheduledDate.toISOString().split('T')[0]}:${dto.scheduledSlot}`;
     const token = await this.bookingLockService.acquire(lockKey);
 
     if (!token) {
@@ -105,6 +105,7 @@ export class BookingService {
       );
       const bookingNumber = await this.bookingLockService.nextBookingNumber(new Date());
 
+      const platformFee = 49;
       const booking = await this.bookingRepository.transaction((tx) =>
         this.bookingRepository.createBooking(tx, {
           bookingNumber,
@@ -114,7 +115,10 @@ export class BookingService {
           scheduledDate: context.scheduledDate,
           scheduledSlot: dto.scheduledSlot,
           description: dto.description,
-          totalAmount: Number(context.service.basePrice),
+          issueTags: dto.issueTags ?? [],
+          contactNumber: dto.contactNumber,
+          platformFee,
+          totalAmount: Number(context.service.basePrice) + platformFee,
           status: BookingStatus.DRAFT,
           userId: user.userId,
         }),
@@ -163,7 +167,7 @@ export class BookingService {
           scheduledDate: draft.scheduledDate,
         };
     const scheduledSlot = dto.booking?.scheduledSlot ?? draft.scheduledSlot;
-    const lockKey = this.slotLockKey(context.address.id, context.scheduledDate, scheduledSlot);
+    const lockKey = `slot:${context.serviceArea.id}:${context.service.id}:${context.scheduledDate.toISOString().split('T')[0]}:${scheduledSlot}`;
     const token = await this.bookingLockService.acquire(lockKey);
 
     if (!token) {
@@ -484,6 +488,25 @@ export class BookingService {
     );
 
     await this.bookingQueryCacheService.invalidate();
+
+    const techUserId = booking.technician?.userId;
+    if (techUserId && this.notificationService) {
+      try {
+        const commentPreview = dto.comment?.trim() ? ` "${dto.comment.trim()}"` : '';
+        await this.notificationService.sendPushNotification({
+          userId: techUserId,
+          title: `New ${dto.rating}★ Rating Received`,
+          body: `A customer rated you ${dto.rating}/5 for booking #${booking.bookingNumber}.${commentPreview}`,
+          type: NotificationType.BOOKING_UPDATE,
+          payload: { bookingId: booking.id, screen: 'reviews', rating: String(dto.rating) },
+        });
+      } catch (err: unknown) {
+        this.logger.warn(
+          `Failed to notify technician ${techUserId} of new review: ${(err as Error)?.message ?? String(err)}`,
+        );
+      }
+    }
+
     return review;
   }
 
@@ -558,9 +581,10 @@ export class BookingService {
     const description = trimmedDesc || undefined;
     const reason = trimmedReason || undefined;
 
+    const fmtAmt = (n: number) => (Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2));
     const timelineNote = trimmedDesc
-      ? `Additional charge of ₹${additionalAmount.toFixed(0)} proposed (${trimmedDesc})${trimmedReason ? `: ${trimmedReason}` : ''}`
-      : `Additional charge of ₹${additionalAmount.toFixed(0)} proposed${trimmedReason ? `: ${trimmedReason}` : ''}`;
+      ? `Additional charge of ₹${fmtAmt(additionalAmount)} proposed (${trimmedDesc})${trimmedReason ? `: ${trimmedReason}` : ''}`
+      : `Additional charge of ₹${fmtAmt(additionalAmount)} proposed${trimmedReason ? `: ${trimmedReason}` : ''}`;
 
     const updated = await this.bookingRepository.transaction(async (tx) => {
       const b = await this.bookingRepository.setPriceRevision(
@@ -594,8 +618,8 @@ export class BookingService {
         });
         if (cust?.user?.id) {
           const pushBody = trimmedDesc
-            ? `Technician requested ₹${additionalAmount.toFixed(0)} extra for "${trimmedDesc}". Please review and approve.`
-            : `Technician requested ₹${additionalAmount.toFixed(0)} additional charge for booking #${booking.bookingNumber}. Please review and approve.`;
+            ? `Technician requested ₹${fmtAmt(additionalAmount)} extra for "${trimmedDesc}". Please review and approve.`
+            : `Technician requested ₹${fmtAmt(additionalAmount)} additional charge for booking #${booking.bookingNumber}. Please review and approve.`;
 
           await this.notificationService.sendPushNotification({
             userId: cust.user.id,
@@ -661,11 +685,15 @@ export class BookingService {
 
     const updated = await this.bookingRepository.transaction(async (tx) => {
       const b = await this.bookingRepository.approveRevision(tx, bookingId, user.userId);
+      const revisedTotal = Number(b.totalAmount) + Number(b.approvedAdditionalAmount ?? 0);
+      const revisedTotalStr = Number.isInteger(revisedTotal)
+        ? revisedTotal.toFixed(0)
+        : revisedTotal.toFixed(2);
       await this.bookingRepository.createTimelineEntry(tx, {
         bookingId,
         status: BookingStatus.IN_PROGRESS,
         changedByUserId: user.userId,
-        note: `Additional charge of ₹${additionalAmount.toFixed(0)} approved by customer. Revised total: ₹${Number(b.totalAmount).toFixed(0)}.`,
+        note: `Additional charge of ₹${Number.isInteger(additionalAmount) ? additionalAmount.toFixed(0) : additionalAmount.toFixed(2)} approved by customer. Revised total: ₹${revisedTotalStr}.`,
       });
       return b;
     });
@@ -677,7 +705,7 @@ export class BookingService {
         await this.notificationService.sendPushNotification({
           userId: techUserId,
           title: 'Additional Charge Approved ✅',
-          body: `Customer approved the additional charge of ₹${additionalAmount.toFixed(0)} for booking #${booking.bookingNumber}. You can proceed with the work.`,
+          body: `Customer approved the additional charge of ₹${Number.isInteger(additionalAmount) ? additionalAmount.toFixed(0) : additionalAmount.toFixed(2)} for booking #${booking.bookingNumber}. You can proceed with the work.`,
           type: NotificationType.BOOKING_UPDATE,
           payload: {
             bookingId: booking.id,
@@ -732,7 +760,7 @@ export class BookingService {
         bookingId,
         status: BookingStatus.IN_PROGRESS,
         changedByUserId: user.userId,
-        note: `Additional charge of ₹${additionalAmount.toFixed(0)} declined by customer. Technician to proceed with original service scope at ₹${Number(booking.totalAmount).toFixed(0)}.`,
+        note: `Additional charge of ₹${Number.isInteger(additionalAmount) ? additionalAmount.toFixed(0) : additionalAmount.toFixed(2)} declined by customer. Technician to proceed with original service scope at ₹${Number.isInteger(Number(booking.totalAmount)) ? Number(booking.totalAmount).toFixed(0) : Number(booking.totalAmount).toFixed(2)}.`,
       });
       return b;
     });
@@ -744,7 +772,7 @@ export class BookingService {
         await this.notificationService.sendPushNotification({
           userId: techUserId,
           title: 'Additional Charge Declined ⚠️',
-          body: `Customer declined the additional charge of ₹${additionalAmount.toFixed(0)} for booking #${booking.bookingNumber}. Please proceed with the original service scope.`,
+          body: `Customer declined the additional charge of ₹${Number.isInteger(additionalAmount) ? additionalAmount.toFixed(0) : additionalAmount.toFixed(2)} for booking #${booking.bookingNumber}. Please proceed with the original service scope.`,
           type: NotificationType.BOOKING_UPDATE,
           payload: {
             bookingId: booking.id,
@@ -810,9 +838,13 @@ export class BookingService {
         actorUserId: user.userId,
       });
 
+      const finalExtraAmt = Number(dto.finalAdditionalAmount);
+      const finalExtraStr = Number.isInteger(finalExtraAmt)
+        ? finalExtraAmt.toFixed(0)
+        : finalExtraAmt.toFixed(2);
       const note =
         dto.finalAdditionalAmount > 0
-          ? `Technician finalized bill: ₹${Number(dto.finalAdditionalAmount).toFixed(0)} extra charge. Payment mode: ${paymentMethod}.`
+          ? `Technician finalized bill: ₹${finalExtraStr} extra charge. Payment mode: ${paymentMethod}.`
           : `Technician finalized bill with zero additional charge. Ready for completion verification.`;
 
       await this.bookingRepository.createTimelineEntry(tx, {
@@ -847,7 +879,7 @@ export class BookingService {
           title: isCashOrZero ? 'Job Finished - Verification Ready' : 'Final Bill Ready 💳',
           body: isCashOrZero
             ? `Technician has finished the service. Your completion OTP is ready. Share it once you are satisfied.`
-            : `Technician has finalized the bill (Extra: ₹${dto.finalAdditionalAmount.toFixed(0)}). Pay to receive your completion OTP.`,
+            : `Technician has finalized the bill (Extra: ₹${Number.isInteger(Number(dto.finalAdditionalAmount)) ? Number(dto.finalAdditionalAmount).toFixed(0) : Number(dto.finalAdditionalAmount).toFixed(2)}). Pay to receive your completion OTP.`,
           type: NotificationType.BOOKING_UPDATE,
           payload: {
             bookingId: booking.id,
@@ -903,7 +935,7 @@ export class BookingService {
         bookingId,
         status: booking.status,
         changedByUserId: user.userId,
-        note: `Additional charge of ₹${Number(booking.finalAdditionalAmount ?? 0).toFixed(0)} paid online by customer. Completion OTP unlocked.`,
+        note: `Additional charge of ₹${Number.isInteger(Number(booking.finalAdditionalAmount ?? 0)) ? Number(booking.finalAdditionalAmount ?? 0).toFixed(0) : Number(booking.finalAdditionalAmount ?? 0).toFixed(2)} paid online by customer. Completion OTP unlocked.`,
       });
 
       return b;
@@ -925,7 +957,7 @@ export class BookingService {
         await this.notificationService.sendPushNotification({
           userId: techUserId,
           title: 'Payment Received ✅',
-          body: `Customer paid the additional charge of ₹${Number(booking.finalAdditionalAmount ?? 0).toFixed(0)}. Please request the Completion OTP from customer.`,
+          body: `Customer paid the additional charge of ₹${Number.isInteger(Number(booking.finalAdditionalAmount ?? 0)) ? Number(booking.finalAdditionalAmount ?? 0).toFixed(0) : Number(booking.finalAdditionalAmount ?? 0).toFixed(2)}. Please request the Completion OTP from customer.`,
           type: NotificationType.BOOKING_UPDATE,
           payload: {
             bookingId: booking.id,

@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { BookingStatus, NotificationType, VerificationStatus } from '@prisma/client';
 
 import { PrismaService } from '../../../common/database/prisma.service';
@@ -18,6 +19,35 @@ export class BookingDispatchService {
     @Optional() private readonly bookingQueryCacheService?: BookingQueryCacheService,
     @Optional() private readonly trackingGateway?: TrackingGateway,
   ) {}
+
+  @OnEvent('technician.availability_changed')
+  async handleTechnicianAvailabilityChanged(technicianId: string): Promise<void> {
+    const tech = await this.prisma.technician.findUnique({
+      where: { id: technicianId },
+      select: { isAvailable: true, verificationStatus: true },
+    });
+    if (!tech?.isAvailable || tech.verificationStatus !== VerificationStatus.VERIFIED) {
+      return;
+    }
+
+    const unassignedConfirmed = await this.prisma.booking.findMany({
+      where: {
+        status: BookingStatus.CONFIRMED,
+        technicianId: null,
+      },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+      take: 20,
+    });
+
+    for (const booking of unassignedConfirmed) {
+      try {
+        await this.dispatch(booking.id);
+      } catch (err) {
+        this.logger.warn(`Auto-dispatch failed for booking ${booking.id}: ${err}`);
+      }
+    }
+  }
 
   /**
    * Find eligible technicians for the booking and automatically assign the best match.

@@ -1,10 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNumber, IsOptional, IsString, Length, Min } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
 export class FinalizeAmountDto {
   @ApiProperty({ description: 'Final additional amount in INR', example: 50.0 })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(100000, { message: 'Final additional amount cannot exceed ₹100,000' })
   finalAdditionalAmount!: number;
 
   @ApiPropertyOptional({

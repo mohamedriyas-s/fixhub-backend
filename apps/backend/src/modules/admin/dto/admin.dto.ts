@@ -75,6 +75,12 @@ export class VerifyTechnicianDto {
   @IsString()
   @MaxLength(500)
   rejectionNote?: string;
+
+  @ApiPropertyOptional({ example: 'Verified after background check' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  verificationNote?: string;
 }
 
 export class PaymentQueryDto extends PaginationDto {

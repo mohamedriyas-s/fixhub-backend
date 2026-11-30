@@ -113,6 +113,29 @@ export class CustomerRepository {
     if (data.isDefault !== undefined || data.is_default !== undefined)
       updateData.isDefault = data.isDefault ?? data.is_default;
 
+    if (updateData.isDefault === true) {
+      return this.prisma.$transaction(async (tx) => {
+        const existing = await tx.address.findUnique({
+          where: { id: addressId },
+          select: { customerId: true },
+        });
+        if (existing) {
+          await tx.address.updateMany({
+            where: {
+              customerId: existing.customerId,
+              isDefault: true,
+              id: { not: addressId },
+            },
+            data: { isDefault: false },
+          });
+        }
+        return tx.address.update({
+          where: { id: addressId },
+          data: updateData,
+        });
+      });
+    }
+
     return this.prisma.address.update({
       where: { id: addressId },
       data: updateData,
