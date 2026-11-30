@@ -138,8 +138,13 @@ class _NotificationTile extends ConsumerWidget {
         }
         final data = notification.data;
         final bookingId = data?['bookingId'] ?? data?['payload']?['bookingId'];
+        final screen = data?['screen'] ?? data?['payload']?['screen'];
+        final technicianId =
+            data?['technicianId'] ?? data?['payload']?['technicianId'];
         if (bookingId != null && bookingId.toString().isNotEmpty) {
           context.push('/job-details/$bookingId');
+        } else if (screen == 'profile' || technicianId != null) {
+          context.go('/profile');
         }
       },
       child: Container(
@@ -192,8 +197,6 @@ class _NotificationTile extends ConsumerWidget {
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

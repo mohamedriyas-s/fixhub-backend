@@ -66,9 +66,14 @@ class FcmService {
 
   void _handleMessageNavigation(RemoteMessage message) {
     final bookingId = message.data['bookingId']?.toString();
+    final screen = message.data['screen']?.toString();
+    final technicianId = message.data['technicianId']?.toString();
     _invalidateNotificationAndJobProviders(bookingId: bookingId);
     if (bookingId != null && bookingId.isNotEmpty) {
       _ref.read(routerProvider).push('/job-details/$bookingId');
+    } else if (screen == 'profile' ||
+        (technicianId != null && technicianId.isNotEmpty)) {
+      _ref.read(routerProvider).go('/profile');
     } else {
       _ref.read(routerProvider).push('/notifications');
     }
@@ -86,6 +91,8 @@ class FcmService {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint('FCM: Foreground message: ${message.messageId}');
       final bookingId = message.data['bookingId']?.toString();
+      final screen = message.data['screen']?.toString();
+      final technicianId = message.data['technicianId']?.toString();
       _invalidateNotificationAndJobProviders(bookingId: bookingId);
 
       final notification = message.notification;
@@ -94,6 +101,8 @@ class FcmService {
             notification?.title ?? message.data['title']?.toString() ?? 'FixHub',
         body: notification?.body ?? message.data['body']?.toString() ?? '',
         bookingId: bookingId,
+        screen: screen,
+        technicianId: technicianId,
       );
     });
 
@@ -146,6 +155,8 @@ class FcmService {
     required String title,
     required String body,
     String? bookingId,
+    String? screen,
+    String? technicianId,
   }) {
     scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
@@ -167,8 +178,6 @@ class FcmService {
                 child: Text(
                   body,
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
           ],
@@ -184,6 +193,9 @@ class FcmService {
           onPressed: () {
             if (bookingId != null && bookingId.isNotEmpty) {
               _ref.read(routerProvider).push('/job-details/$bookingId');
+            } else if (screen == 'profile' ||
+                (technicianId != null && technicianId.isNotEmpty)) {
+              _ref.read(routerProvider).go('/profile');
             } else {
               _ref.read(routerProvider).push('/notifications');
             }

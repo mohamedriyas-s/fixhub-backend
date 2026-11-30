@@ -223,7 +223,7 @@ export class AdminService {
               title: 'Account Verified! 🎉',
               body: `Your technician account has been verified. You can now go online and accept jobs!${noteSuffix}`,
               type: NotificationType.SYSTEM,
-              payload: { technicianId: id, status, verificationNote, screen: 'dashboard' },
+              payload: { technicianId: id, status, verificationNote, screen: 'profile' },
             })
             .catch((err) => {
               this.logger.warn(
