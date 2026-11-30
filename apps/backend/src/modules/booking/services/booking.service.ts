@@ -505,6 +505,32 @@ export class BookingService {
       });
     }
 
+    const hasPriorRevisionInTimeline =
+      Array.isArray((booking as any).timeline) &&
+      (booking as any).timeline.some(
+        (entry: any) => entry.status === BookingStatus.PRICE_REVISION_PENDING,
+      );
+    const priorRevisionDb =
+      !hasPriorRevisionInTimeline && (this.prisma as any).bookingTimeline?.findFirst
+        ? await this.prisma.bookingTimeline.findFirst({
+            where: { bookingId, status: BookingStatus.PRICE_REVISION_PENDING },
+            select: { id: true },
+          })
+        : null;
+
+    if (
+      booking.customerConsentAt != null ||
+      booking.revisedAmount != null ||
+      booking.additionalAmount != null ||
+      hasPriorRevisionInTimeline ||
+      priorRevisionDb != null
+    ) {
+      throw new BadRequestException({
+        message: 'An additional charge has already been requested for this booking',
+        errorCode: ErrorCodes.BOOKING_INVALID_STATUS,
+      });
+    }
+
     // Determine additionalAmount and revisedAmount
     let additionalAmount: number;
     let revisedAmount: number;

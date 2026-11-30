@@ -307,6 +307,12 @@ class Job {
       extraChargePaymentMethod == 'CASH' ||
       (finalAdditionalAmount ?? 0) <= 0;
 
+  bool get hasRaisedExtraCharge =>
+      customerConsentAt != null ||
+      revisedAmount != null ||
+      additionalAmount != null ||
+      timeline.any((e) => e.status == 'PRICE_REVISION_PENDING');
+
   /// Returns whether delay tracking is currently active for this job.
   /// Starts automatically once approx extra charge is approved by customer,
   /// until the job is completed or cancelled.

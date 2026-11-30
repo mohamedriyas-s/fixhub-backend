@@ -412,11 +412,14 @@ class BookingDetailScreen extends ConsumerWidget {
               ],
 
               
-              // Action Buttons
-              // Action Buttons
-              if (booking.statusType != BookingStatusType.completed &&
-                  booking.statusType != BookingStatusType.cancelled &&
-                  booking.statusType != BookingStatusType.failed) ...[
+              // Action Buttons — customer can only cancel before technician starts journey (EN_ROUTE)
+              if (const [
+                'DRAFT',
+                'PENDING_PAYMENT',
+                'CONFIRMED',
+                'ASSIGNED',
+                'ACCEPTED',
+              ].contains(booking.status.toUpperCase())) ...[
                 const SizedBox(height: AppSpacing.lg),
                 SizedBox(
                   width: double.infinity,

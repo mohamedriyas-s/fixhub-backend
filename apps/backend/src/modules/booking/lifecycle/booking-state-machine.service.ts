@@ -103,8 +103,8 @@ export class BookingStateMachineService {
       this.define(
         BookingStatus.EN_ROUTE,
         BookingStatus.CANCELLED,
-        [Role.CUSTOMER, Role.ADMIN],
-        [this.customerOwnsBooking, this.cancellationReason],
+        [Role.ADMIN],
+        [this.cancellationReason],
       ),
       this.define(
         BookingStatus.ARRIVED,
@@ -115,8 +115,8 @@ export class BookingStateMachineService {
       this.define(
         BookingStatus.ARRIVED,
         BookingStatus.CANCELLED,
-        [Role.CUSTOMER, Role.ADMIN],
-        [this.customerOwnsBooking, this.cancellationReason],
+        [Role.ADMIN],
+        [this.cancellationReason],
       ),
       this.define(
         BookingStatus.IN_PROGRESS,

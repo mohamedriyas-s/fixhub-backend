@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/theme/app_colors.dart';
+import '../../../core/storage/local_storage.dart';
+import '../../jobs/presentation/enroute_provider.dart';
 import '../../jobs/presentation/job_provider.dart';
+import '../../notifications/presentation/notification_provider.dart';
 
 class AppNavigation extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -15,6 +19,44 @@ class AppNavigation extends ConsumerStatefulWidget {
 
 class _AppNavigationState extends ConsumerState<AppNavigation> {
   final List<int> _tabHistory = [0];
+  StreamSubscription<Map<String, dynamic>>? _wsNotificationSub;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _connectGlobalRealtimeSync();
+    });
+  }
+
+  Future<void> _connectGlobalRealtimeSync() async {
+    final token = await ref.read(localStorageProvider).getAccessToken();
+    if (token == null || !mounted) return;
+
+    final socketService = ref.read(trackingSocketServiceProvider);
+    socketService.connect(token);
+    _wsNotificationSub?.cancel();
+    _wsNotificationSub = socketService.notificationUpdates.listen((data) {
+      if (!mounted) return;
+      ref.invalidate(unreadCountProvider);
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(activeJobProvider);
+      ref.invalidate(myJobsProvider(null));
+      ref.invalidate(assignedJobsCountProvider);
+      final payload = data['payload'];
+      final bookingId =
+          payload is Map ? payload['bookingId']?.toString() : null;
+      if (bookingId != null && bookingId.isNotEmpty) {
+        ref.invalidate(jobDetailsProvider(bookingId));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _wsNotificationSub?.cancel();
+    super.dispose();
+  }
 
   void _onDestinationSelected(int index) {
     if (index != widget.navigationShell.currentIndex) {

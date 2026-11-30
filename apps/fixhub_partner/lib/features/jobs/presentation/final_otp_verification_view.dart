@@ -9,6 +9,9 @@ import '../../../core/widgets/fp_button.dart';
 import '../../../core/widgets/fp_card.dart';
 import '../domain/job_models.dart';
 import 'job_provider.dart';
+import 'enroute_provider.dart';
+import '../../../core/services/tracking_socket_service.dart';
+import '../../../core/storage/local_storage.dart';
 
 /// Sticky Completion Verification & OTP view for technician.
 ///
@@ -31,11 +34,33 @@ class _FinalOtpVerificationViewState
   bool _isRefreshing = false;
   String? _errorText;
   Timer? _pollTimer;
+  StreamSubscription<Map<String, dynamic>>? _statusSub;
+  TrackingSocketService? _socketService;
 
   @override
   void initState() {
     super.initState();
+    _initSocket();
     _syncPolling();
+  }
+
+  Future<void> _initSocket() async {
+    final token = await ref.read(localStorageProvider).getAccessToken();
+    if (token == null || !mounted) return;
+
+    final socketService = ref.read(trackingSocketServiceProvider);
+    _socketService = socketService;
+    socketService.joinBooking(widget.job.id);
+    socketService.connect(token, onConnected: () {
+      socketService.joinBooking(widget.job.id);
+    });
+
+    _statusSub?.cancel();
+    _statusSub = socketService.statusUpdates.listen((data) {
+      if (mounted && data['bookingId'] == widget.job.id) {
+        _refreshPaymentStatus(silent: true);
+      }
+    });
   }
 
   @override
@@ -50,7 +75,7 @@ class _FinalOtpVerificationViewState
       _pollTimer = null;
     } else if (_pollTimer == null) {
       _pollTimer = Timer.periodic(
-        const Duration(seconds: 8),
+        const Duration(seconds: 3),
         (_) => _refreshPaymentStatus(silent: true),
       );
     }
@@ -72,6 +97,8 @@ class _FinalOtpVerificationViewState
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _statusSub?.cancel();
+    _socketService?.leaveBooking(widget.job.id);
     _otpCtrl.dispose();
     super.dispose();
   }

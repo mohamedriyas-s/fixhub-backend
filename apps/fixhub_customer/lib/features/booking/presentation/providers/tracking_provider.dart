@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/storage/local_storage.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
 import '../../data/datasources/tracking_remote_datasource.dart';
 import 'booking_provider.dart';
 
@@ -50,6 +50,8 @@ TrackingRemoteDataSource trackingRemoteDataSource(Ref ref) {
 class BookingTracking extends _$BookingTracking {
   StreamSubscription? _locationSub;
   StreamSubscription? _statusSub;
+  StreamSubscription? _notificationSub;
+  Timer? _syncTimer;
 
   @override
   TrackingState build(String bookingId) {
@@ -58,17 +60,31 @@ class BookingTracking extends _$BookingTracking {
   }
 
   void _initSocket() async {
-    final localStorage = ref.read(localStorageProvider);
-    final token = await localStorage.getAccessToken();
-    
-    if (token == null) return;
-
     final dataSource = ref.read(trackingRemoteDataSourceProvider);
-    
-    // Connect and join room once connected
-    dataSource.connect(token, onConnected: () {
-      dataSource.joinBooking(bookingId);
-      state = state.copyWith(isConnected: true);
+
+    // Fallback periodic refresh while the detail/progress screen is open
+    _syncTimer?.cancel();
+    _syncTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      ref.invalidate(bookingDetailProvider(bookingId));
+      ref.invalidate(bookingsProvider);
+    });
+
+    // Listen to status updates
+    _statusSub = dataSource.statusUpdates.listen((data) {
+      if (data['bookingId'] == bookingId) {
+        ref.invalidate(bookingDetailProvider(bookingId));
+        ref.invalidate(bookingsProvider);
+      }
+    });
+
+    // Listen to real-time notification pushes on the user room
+    _notificationSub = dataSource.notificationUpdates.listen((data) {
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(bookingsProvider);
+      final payload = data['payload'];
+      if (payload is Map && payload['bookingId'] == bookingId) {
+        ref.invalidate(bookingDetailProvider(bookingId));
+      }
     });
 
     // Listen to location updates
@@ -76,25 +92,31 @@ class BookingTracking extends _$BookingTracking {
       if (data['bookingId'] == bookingId) {
         final lat = double.tryParse(data['latitude'].toString());
         final lng = double.tryParse(data['longitude'].toString());
-        
+
         if (lat != null && lng != null) {
           state = state.copyWith(technicianLocation: LatLng(lat, lng));
         }
       }
     });
 
-    // Listen to status updates
-    _statusSub = dataSource.statusUpdates.listen((data) {
-      if (data['bookingId'] == bookingId) {
-        // Status changed on backend, invalidate the booking detail provider
-        ref.invalidate(bookingDetailProvider(bookingId));
-      }
-    });
-
     ref.onDispose(() {
+      _syncTimer?.cancel();
       _locationSub?.cancel();
       _statusSub?.cancel();
+      _notificationSub?.cancel();
       dataSource.leaveBooking(bookingId);
+    });
+
+    final localStorage = ref.read(localStorageProvider);
+    final token = await localStorage.getAccessToken();
+
+    if (token == null) return;
+
+    // Connect and join room once connected
+    dataSource.joinBooking(bookingId);
+    dataSource.connect(token, onConnected: () {
+      dataSource.joinBooking(bookingId);
+      state = state.copyWith(isConnected: true);
     });
   }
 }

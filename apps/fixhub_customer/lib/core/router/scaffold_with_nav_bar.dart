@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../storage/local_storage.dart';
+import '../../features/booking/presentation/providers/booking_provider.dart';
+import '../../features/booking/presentation/providers/tracking_provider.dart';
 import '../../features/notifications/data/datasources/fcm_service.dart';
+import '../../features/notifications/presentation/providers/notification_provider.dart';
 
 class ScaffoldWithNavBar extends ConsumerStatefulWidget {
   const ScaffoldWithNavBar({
@@ -17,6 +22,7 @@ class ScaffoldWithNavBar extends ConsumerStatefulWidget {
 
 class _ScaffoldWithNavBarState extends ConsumerState<ScaffoldWithNavBar> {
   final List<int> _tabHistory = [0];
+  StreamSubscription<Map<String, dynamic>>? _wsNotificationSub;
 
   @override
   void initState() {
@@ -26,13 +32,40 @@ class _ScaffoldWithNavBarState extends ConsumerState<ScaffoldWithNavBar> {
       // This happens safely after login because ScaffoldWithNavBar is only
       // rendered for authenticated routes.
       ref.read(fcmServiceProvider).registerAfterLogin();
-      
+      _connectGlobalRealtimeSync();
+
       // Consume any pending deep-link from a notification tap
       final pendingRoute = FCMService.consumePendingRoute();
       if (pendingRoute != null) {
         context.push('/booking-detail/$pendingRoute');
       }
     });
+  }
+
+  Future<void> _connectGlobalRealtimeSync() async {
+    final token = await ref.read(localStorageProvider).getAccessToken();
+    if (token == null || !mounted) return;
+
+    final ws = ref.read(trackingRemoteDataSourceProvider);
+    ws.connect(token);
+    _wsNotificationSub?.cancel();
+    _wsNotificationSub = ws.notificationUpdates.listen((data) {
+      if (!mounted) return;
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(bookingsProvider);
+      final payload = data['payload'];
+      final bookingId =
+          payload is Map ? payload['bookingId']?.toString() : null;
+      if (bookingId != null && bookingId.isNotEmpty) {
+        ref.invalidate(bookingDetailProvider(bookingId));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _wsNotificationSub?.cancel();
+    super.dispose();
   }
 
   void _onDestinationSelected(int index) {

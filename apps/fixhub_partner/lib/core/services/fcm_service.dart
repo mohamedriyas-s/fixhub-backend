@@ -53,17 +53,20 @@ class FcmService {
     await androidPlugin?.createNotificationChannel(_bookingAlertsChannel);
   }
 
-  void _invalidateNotificationAndJobProviders() {
+  void _invalidateNotificationAndJobProviders({String? bookingId}) {
     _ref.invalidate(unreadCountProvider);
     _ref.invalidate(notificationsProvider);
     _ref.invalidate(activeJobProvider);
     _ref.invalidate(myJobsProvider(null));
     _ref.invalidate(assignedJobsCountProvider);
+    if (bookingId != null && bookingId.isNotEmpty) {
+      _ref.invalidate(jobDetailsProvider(bookingId));
+    }
   }
 
   void _handleMessageNavigation(RemoteMessage message) {
-    _invalidateNotificationAndJobProviders();
     final bookingId = message.data['bookingId']?.toString();
+    _invalidateNotificationAndJobProviders(bookingId: bookingId);
     if (bookingId != null && bookingId.isNotEmpty) {
       _ref.read(routerProvider).push('/job-details/$bookingId');
     } else {
@@ -82,10 +85,10 @@ class FcmService {
     // Foreground messages — show a SnackBar and invalidate caches
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint('FCM: Foreground message: ${message.messageId}');
-      _invalidateNotificationAndJobProviders();
+      final bookingId = message.data['bookingId']?.toString();
+      _invalidateNotificationAndJobProviders(bookingId: bookingId);
 
       final notification = message.notification;
-      final bookingId = message.data['bookingId']?.toString();
       _showForegroundBanner(
         title:
             notification?.title ?? message.data['title']?.toString() ?? 'FixHub',

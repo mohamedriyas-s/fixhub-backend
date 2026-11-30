@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../presentation/providers/notification_provider.dart';
+import '../../../booking/presentation/providers/booking_provider.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../firebase_options.dart';
@@ -189,6 +190,11 @@ class FCMService {
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     debugPrint('[FCM] Foreground message: ${message.notification?.title}');
     _ref.invalidate(notificationsProvider);
+    _ref.invalidate(bookingsProvider);
+    final bookingId = message.data['bookingId']?.toString();
+    if (bookingId != null && bookingId.isNotEmpty) {
+      _ref.invalidate(bookingDetailProvider(bookingId));
+    }
     await showLocalNotification(message);
   }
 

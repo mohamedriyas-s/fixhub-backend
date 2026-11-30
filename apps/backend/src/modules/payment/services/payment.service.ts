@@ -28,6 +28,7 @@ import {
   AdminNotifType,
 } from '../../admin/services/admin-notification.service';
 import { BookingDispatchService } from '../../booking/services/booking-dispatch.service';
+import { BookingQueryCacheService } from '../../booking/services/booking-query-cache.service';
 import { NotificationService } from '../../notification/services/notification.service';
 import { TrackingGateway } from '../../tracking/tracking.gateway';
 import {
@@ -57,6 +58,7 @@ export class PaymentService {
     private readonly webhookQueue: Queue,
     @Optional() private readonly adminNotifService?: AdminNotificationService,
     @Optional() private readonly trackingGateway?: TrackingGateway,
+    @Optional() private readonly bookingQueryCacheService?: BookingQueryCacheService,
   ) {}
 
   async createOrder(bookingId: string, userId: string, dto: CreatePaymentOrderDto = {}) {
@@ -342,6 +344,8 @@ export class PaymentService {
       razorpaySignature: dto.razorpaySignature,
       amount,
     });
+
+    await this.bookingQueryCacheService?.invalidate();
 
     if (this.trackingGateway) {
       try {
@@ -695,6 +699,15 @@ export class PaymentService {
 
       return payment;
     });
+
+    await this.bookingQueryCacheService?.invalidate();
+    if (this.trackingGateway) {
+      try {
+        this.trackingGateway.broadcastStatusUpdate(params.bookingId, BookingStatus.CONFIRMED);
+      } catch (err: any) {
+        this.logger.warn(`WS broadcast failed for booking ${params.bookingId}: ${err?.message}`);
+      }
+    }
 
     // Auto-dispatch to eligible technicians after successful payment (fire-and-forget)
     this.dispatchService

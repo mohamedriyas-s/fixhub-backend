@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 
 import { RedisService } from '../../../common/redis/redis.service';
 
@@ -51,6 +52,12 @@ export class ServiceAreaCacheService {
     } catch (error) {
       this.logger.warn(`Service area cache invalidation failed: ${(error as Error).message}`);
     }
+  }
+
+  @OnEvent('technician.availability_changed')
+  @OnEvent('technician.verified')
+  async handleTechnicianCoverageChange(): Promise<void> {
+    await this.invalidate();
   }
 
   private key(key: string) {

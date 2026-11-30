@@ -15,7 +15,10 @@ import '../../../core/widgets/fp_skeleton.dart';
 import '../../../core/widgets/fp_offline_banner.dart';
 import '../../../core/widgets/fp_status_chip.dart';
 import '../../../core/widgets/fp_swipe_slider.dart';
+import '../../../core/services/tracking_socket_service.dart';
+import '../../../core/storage/local_storage.dart';
 import '../domain/job_models.dart';
+import 'enroute_provider.dart';
 import 'final_amount_sheet.dart';
 import 'final_otp_verification_view.dart';
 import 'job_provider.dart';
@@ -66,11 +69,34 @@ class _JobDetailsBody extends ConsumerStatefulWidget {
 class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
   bool _isUpdating = false;
   Timer? _statusPollTimer;
+  StreamSubscription<Map<String, dynamic>>? _statusSub;
+  TrackingSocketService? _socketService;
 
   @override
   void initState() {
     super.initState();
+    _initSocket();
     _checkStatusPoll();
+  }
+
+  Future<void> _initSocket() async {
+    final token = await ref.read(localStorageProvider).getAccessToken();
+    if (token == null || !mounted) return;
+
+    final socketService = ref.read(trackingSocketServiceProvider);
+    _socketService = socketService;
+    socketService.joinBooking(widget.job.id);
+    socketService.connect(token, onConnected: () {
+      socketService.joinBooking(widget.job.id);
+    });
+
+    _statusSub?.cancel();
+    _statusSub = socketService.statusUpdates.listen((data) {
+      if (mounted && data['bookingId'] == widget.job.id) {
+        ref.invalidate(jobDetailsProvider(widget.job.id));
+        ref.invalidate(activeJobProvider);
+      }
+    });
   }
 
   @override
@@ -84,6 +110,8 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
   @override
   void dispose() {
     _statusPollTimer?.cancel();
+    _statusSub?.cancel();
+    _socketService?.leaveBooking(widget.job.id);
     super.dispose();
   }
 
@@ -280,72 +308,6 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
     }
   }
 
-  Future<void> _reportFailure() async {
-    final reasonCtrl = TextEditingController();
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Report Failure'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Describe why this job could not be completed:',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: reasonCtrl,
-              maxLines: 3,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Customer not available, missing spare parts...',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(c, reasonCtrl.text.trim()),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
-    );
-    if (reason == null || reason.isEmpty || !mounted) return;
-
-    setState(() => _isUpdating = true);
-    try {
-      await ref.read(activeJobProvider.notifier).updateStatus(
-            widget.job.id,
-            'FAILED',
-            note: reason,
-          );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Job reported as failed.')),
-        );
-        context.pop();
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to report. Please try again.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isUpdating = false);
-    }
-  }
-
   Future<void> _callCustomer() async {
     final phone = widget.job.customer.phone.trim();
     if (phone.isEmpty) return;
@@ -373,8 +335,6 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
     final job = widget.job;
     final hasAction = _nextStatus.isNotEmpty;
     final isInProgress = job.status == 'IN_PROGRESS';
-    final canFail = const ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS']
-        .contains(job.status);
     final isPendingRevision = _isPriceRevisionPending;
 
     return Column(
@@ -841,7 +801,7 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
       ),
 
         // ── Action Bar ──────────────────────────────────────────
-        if (hasAction || canFail || isPendingRevision)
+        if (hasAction || isPendingRevision)
           Container(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screenPadding,
@@ -856,8 +816,8 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Additional charge button (only when IN_PROGRESS)
-                if (isInProgress) ...[
+                // Additional charge button (only once per job when IN_PROGRESS)
+                if (isInProgress && !job.hasRaisedExtraCharge) ...[
                   FpButton(
                     label: '💰 Request Additional Charge',
                     variant: FpButtonVariant.secondary,
@@ -900,41 +860,6 @@ class _JobDetailsBodyState extends ConsumerState<_JobDetailsBody> {
                           onPressed: null, // Disabled — waiting for customer
                         ),
                       ),
-
-                    // Report Failure overflow
-                    if (canFail) ...[
-                      if (hasAction || isPendingRevision) const SizedBox(width: AppSpacing.sm),
-                      Container(
-                        height: AppSpacing.buttonHeight,
-                        width: AppSpacing.buttonHeight,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.border),
-                          borderRadius: AppRadius.button,
-                        ),
-                        child: PopupMenuButton<String>(
-                          icon: const Icon(Icons.more_vert_rounded,
-                              color: AppColors.textSecondary),
-                          onSelected: (v) {
-                            if (v == 'fail') _reportFailure();
-                          },
-                          itemBuilder: (_) => [
-                            const PopupMenuItem(
-                              value: 'fail',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.cancel_outlined,
-                                      color: AppColors.error, size: 18),
-                                  SizedBox(width: 8),
-                                  Text('Report Failure',
-                                      style: TextStyle(
-                                          color: AppColors.error)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ],

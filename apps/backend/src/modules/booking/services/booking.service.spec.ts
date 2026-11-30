@@ -393,6 +393,24 @@ describe('BookingService creation', () => {
     );
   });
 
+  it('rejects raising a second additional charge when one was already requested', async () => {
+    const techUser = { userId: 'tech-user-uuid', phone: '+919999999999', role: Role.TECHNICIAN };
+    repository.findTechnicianProfileByUserId.mockResolvedValue({ id: 'tech-uuid-1' } as never);
+    repository.findById.mockResolvedValue({
+      id: booking.id,
+      technicianId: 'tech-uuid-1',
+      customerId: customer.id,
+      bookingNumber: 'FH-1234',
+      status: BookingStatus.IN_PROGRESS,
+      totalAmount: 100,
+      timeline: [{ status: BookingStatus.PRICE_REVISION_PENDING }],
+    } as never);
+
+    await expect(
+      service.proposeAdditionalCharge(techUser, booking.id, { amount: 50 }),
+    ).rejects.toThrow('already been requested');
+  });
+
   it('allows customer to approve price revision and transitions back to IN_PROGRESS', async () => {
     repository.findCustomerByUserId.mockResolvedValue(customer as never);
     repository.findById.mockResolvedValue({

@@ -17,13 +17,16 @@ class TrackingSocketService {
 
   final String _baseUrl;
   io.Socket? _socket;
+  final Set<String> _activeBookingIds = <String>{};
 
   // Stream controllers to broadcast incoming events
   final _statusController = StreamController<Map<String, dynamic>>.broadcast();
   final _locationController = StreamController<Map<String, dynamic>>.broadcast();
+  final _notificationController = StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get statusUpdates => _statusController.stream;
   Stream<Map<String, dynamic>> get locationUpdates => _locationController.stream;
+  Stream<Map<String, dynamic>> get notificationUpdates => _notificationController.stream;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -35,6 +38,11 @@ class TrackingSocketService {
       return;
     }
 
+    if (_socket != null) {
+      _socket!.connect();
+      return;
+    }
+
     // Derive the WebSocket URL from the REST API base URL
     final url = _baseUrl.endsWith('/api/v1')
         ? _baseUrl.replaceFirst('/api/v1', '/tracking')
@@ -43,7 +51,7 @@ class TrackingSocketService {
     _socket = io.io(
       url,
       io.OptionBuilder()
-          .setTransports(['websocket'])
+          .setTransports(['websocket', 'polling'])
           .disableAutoConnect()
           .setAuth({'token': token})
           .build(),
@@ -51,6 +59,9 @@ class TrackingSocketService {
 
     _socket!.onConnect((_) {
       debugPrint('[Tracking WS] Connected to $url');
+      for (final id in _activeBookingIds) {
+        _socket!.emit('join_booking', {'bookingId': id});
+      }
       onConnected?.call();
     });
 
@@ -69,16 +80,23 @@ class TrackingSocketService {
     // Listen for status changes broadcasted by the backend
     _socket!.on('status:update', (data) {
       debugPrint('[Tracking WS] Status Update: $data');
-      if (data != null && data is Map<String, dynamic>) {
-        _statusController.add(data);
+      if (data is Map) {
+        _statusController.add(Map<String, dynamic>.from(data));
       }
     });
 
     // Listen for location updates (in case other technicians or admin need it)
     _socket!.on('location:update', (data) {
       debugPrint('[Tracking WS] Location Update: $data');
-      if (data != null && data is Map<String, dynamic>) {
-        _locationController.add(data);
+      if (data is Map) {
+        _locationController.add(Map<String, dynamic>.from(data));
+      }
+    });
+
+    _socket!.on('notification:new', (data) {
+      debugPrint('[Tracking WS] Notification: $data');
+      if (data is Map) {
+        _notificationController.add(Map<String, dynamic>.from(data));
       }
     });
 
@@ -87,8 +105,9 @@ class TrackingSocketService {
 
   /// Joins a specific booking room to receive real-time updates.
   void joinBooking(String bookingId) {
+    _activeBookingIds.add(bookingId);
     if (_socket == null || !_socket!.connected) {
-      debugPrint('[Tracking WS] Cannot join booking $bookingId — socket not connected');
+      debugPrint('[Tracking WS] Queued join_booking for $bookingId (connecting)');
       return;
     }
     _socket!.emit('join_booking', {'bookingId': bookingId});
@@ -97,6 +116,7 @@ class TrackingSocketService {
 
   /// Leaves a booking room.
   void leaveBooking(String bookingId) {
+    _activeBookingIds.remove(bookingId);
     if (_socket == null || !_socket!.connected) return;
     _socket!.emit('leave_booking', {'bookingId': bookingId});
     debugPrint('[Tracking WS] Emitted leave_booking for $bookingId');
@@ -104,6 +124,7 @@ class TrackingSocketService {
 
   /// Disconnects and cleans up the socket.
   void disconnect() {
+    _activeBookingIds.clear();
     _socket?.disconnect();
     _socket?.dispose();
     _socket = null;
@@ -113,5 +134,6 @@ class TrackingSocketService {
     disconnect();
     _statusController.close();
     _locationController.close();
+    _notificationController.close();
   }
 }

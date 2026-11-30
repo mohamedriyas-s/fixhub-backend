@@ -1,9 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { BookingStatus, NotificationType, VerificationStatus } from '@prisma/client';
 
 import { PrismaService } from '../../../common/database/prisma.service';
 import { NotificationService } from '../../notification/services/notification.service';
 import { JobOfferRepository } from '../../technician/repositories/job-offer.repository';
+import { TrackingGateway } from '../../tracking/tracking.gateway';
+import { BookingQueryCacheService } from './booking-query-cache.service';
 
 @Injectable()
 export class BookingDispatchService {
@@ -13,6 +15,8 @@ export class BookingDispatchService {
     private readonly prisma: PrismaService,
     private readonly jobOfferRepository: JobOfferRepository,
     private readonly notificationService: NotificationService,
+    @Optional() private readonly bookingQueryCacheService?: BookingQueryCacheService,
+    @Optional() private readonly trackingGateway?: TrackingGateway,
   ) {}
 
   /**
@@ -163,6 +167,15 @@ export class BookingDispatchService {
         },
       });
     });
+
+    await this.bookingQueryCacheService?.invalidate();
+    if (this.trackingGateway) {
+      try {
+        this.trackingGateway.broadcastStatusUpdate(booking.id, BookingStatus.ASSIGNED);
+      } catch (err: any) {
+        this.logger.warn(`WS broadcast failed for booking ${booking.id}: ${err?.message}`);
+      }
+    }
 
     const scheduledDateStr = booking.scheduledDate.toISOString().slice(0, 10);
 

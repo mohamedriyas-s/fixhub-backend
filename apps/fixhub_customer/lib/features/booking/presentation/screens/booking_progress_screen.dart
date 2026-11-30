@@ -8,6 +8,7 @@ import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_error_state.dart';
 import '../../../../core/widgets/fixhub_status_chip.dart';
 import '../providers/booking_provider.dart';
+import '../providers/tracking_provider.dart';
 import '../widgets/additional_charge_confirmation_card.dart';
 import '../widgets/final_quotation_otp_card.dart';
 import '../widgets/job_progress_timeline.dart';
@@ -20,6 +21,7 @@ class BookingProgressScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(bookingTrackingProvider(bookingId));
     final bookingAsync = ref.watch(bookingDetailProvider(bookingId));
 
     return Scaffold(
