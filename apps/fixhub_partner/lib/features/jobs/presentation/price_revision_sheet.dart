@@ -24,33 +24,13 @@ void showPriceRevisionSheet(BuildContext context, Job job) {
   showAdditionalChargeSheet(context, job);
 }
 
-const double _kMaxAdditionalCharge = 15000000.0; // 15,000K
+const double _kMaxAdditionalCharge = 15000.0; // Max 15K cap
 
 String _fmtAmount(double amount) {
   if (!amount.isFinite) return '0';
   return amount == amount.roundToDouble()
       ? amount.toStringAsFixed(0)
       : amount.toStringAsFixed(2);
-}
-
-class _MaxValueInputFormatter extends TextInputFormatter {
-  final double maxValue;
-
-  const _MaxValueInputFormatter(this.maxValue);
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final text = newValue.text;
-    if (text.isEmpty || text == '.') return newValue;
-    final parsed = double.tryParse(text);
-    if (parsed == null || !parsed.isFinite || parsed > maxValue) {
-      return oldValue;
-    }
-    return newValue;
-  }
 }
 
 class _AdditionalChargeSheet extends ConsumerStatefulWidget {
@@ -110,7 +90,7 @@ class _AdditionalChargeSheetState
       return;
     }
     if (amount > _kMaxAdditionalCharge) {
-      setState(() => _error = 'Amount cannot exceed ₹15,000,000');
+      setState(() => _error = 'Cap is max ₹15,000');
       return;
     }
 
@@ -304,14 +284,14 @@ class _AdditionalChargeSheetState
                       const SizedBox(height: AppSpacing.xs),
                       TextFormField(
                         controller: _amountController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
                             RegExp(r'^\d*\.?\d{0,2}'),
                           ),
-                          const _MaxValueInputFormatter(_kMaxAdditionalCharge),
-                          LengthLimitingTextInputFormatter(11),
+                          LengthLimitingTextInputFormatter(9),
                         ],
                         onChanged: (_) => setState(() {}),
                         validator: (value) {
@@ -323,13 +303,14 @@ class _AdditionalChargeSheetState
                             return 'Enter a valid positive number greater than ₹0';
                           }
                           if (parsed > _kMaxAdditionalCharge) {
-                            return 'Amount cannot exceed ₹15,000,000';
+                            return 'Cap is max ₹15,000';
                           }
                           return null;
                         },
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.currency_rupee_rounded),
                           hintText: 'e.g. 50',
+                          helperText: 'Max 15K cap',
                         ),
                       ),
 

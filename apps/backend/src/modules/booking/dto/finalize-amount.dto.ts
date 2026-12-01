@@ -5,7 +5,7 @@ export class FinalizeAmountDto {
   @ApiProperty({ description: 'Final additional amount in INR', example: 50.0 })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(100000, { message: 'Final additional amount cannot exceed ₹100,000' })
+  @Max(15000, { message: 'Final additional amount cannot exceed ₹15,000' })
   finalAdditionalAmount!: number;
 
   @ApiPropertyOptional({

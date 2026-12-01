@@ -83,10 +83,10 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
 
   Future<void> _confirmAndFinalize(String paymentMethod) async {
     final amount = _enteredAmount;
-    if (amount < 0 || amount > 100000) {
+    if (amount < 0 || amount > 15000) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Final additional amount must be between ₹0 and ₹100,000'),
+          content: Text('Final additional amount must be between ₹0 and ₹15,000'),
           backgroundColor: AppColors.error,
         ),
       );
