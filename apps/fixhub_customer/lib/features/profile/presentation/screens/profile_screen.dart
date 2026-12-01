@@ -221,7 +221,7 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.history_rounded,
             iconColor: AppColors.warning,
             title: 'Booking History',
-            onTap: () => context.push(RouteNames.bookings),
+            onTap: () => context.push(RouteNames.bookingHistory),
           ),
 
           const SizedBox(height: AppSpacing.md),
@@ -230,7 +230,7 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.help_outline_rounded,
             iconColor: AppColors.textSecondary,
             title: 'Help & Support',
-            onTap: () => context.push(RouteNames.support),
+            onTap: () => context.push(RouteNames.helpSupport),
           ),
           _MenuItem(
             icon: Icons.info_outline_rounded,

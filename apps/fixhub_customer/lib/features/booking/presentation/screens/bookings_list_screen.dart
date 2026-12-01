@@ -12,7 +12,9 @@ import '../providers/booking_provider.dart';
 
 /// Bookings list screen — Active and History tabs with rich booking cards.
 class BookingsListScreen extends ConsumerStatefulWidget {
-  const BookingsListScreen({super.key});
+  const BookingsListScreen({super.key, this.showBackButton = false});
+
+  final bool showBackButton;
 
   @override
   ConsumerState<BookingsListScreen> createState() => _BookingsListScreenState();
@@ -45,6 +47,16 @@ class _BookingsListScreenState extends ConsumerState<BookingsListScreen>
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
+        leading: widget.showBackButton
+            ? IconButton(
+                onPressed: () => context.pop(),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                ),
+                tooltip: 'Back',
+              )
+            : null,
         title: Text(
           'My Bookings',
           style: Theme.of(context).textTheme.titleLarge,

@@ -281,6 +281,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SavedAddressesScreen(),
       ),
       GoRoute(
+        path: RouteNames.bookingHistory,
+        name: 'bookingHistory',
+        builder: (context, state) => const BookingsListScreen(showBackButton: true),
+      ),
+      GoRoute(
+        path: RouteNames.helpSupport,
+        name: 'helpSupport',
+        builder: (context, state) => const SupportScreen(showBackButton: true),
+      ),
+      GoRoute(
         path: '/add-address',
         name: 'addAddress',
         builder: (context, state) {
