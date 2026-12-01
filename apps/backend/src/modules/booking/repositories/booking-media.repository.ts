@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { MediaType, MediaUploadPhase, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../../common/database/prisma.service';
 import { CreateBookingMediaDto } from '../dto';
@@ -56,6 +56,12 @@ export class BookingMediaRepository {
   deleteMedia(tx: PrismaTx, mediaId: string) {
     return tx.bookingMedia.delete({
       where: { id: mediaId },
+    });
+  }
+
+  countMediaByPhase(bookingId: string, uploadPhase: MediaUploadPhase, type: MediaType) {
+    return this.prisma.bookingMedia.count({
+      where: { bookingId, uploadPhase, type },
     });
   }
 

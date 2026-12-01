@@ -36,6 +36,7 @@ describe('BookingMediaService', () => {
             findMediaById: jest.fn(),
             createMedia: jest.fn(),
             deleteMedia: jest.fn(),
+            countMediaByPhase: jest.fn().mockResolvedValue(0),
             transaction: jest.fn((fn) => fn({})),
           },
         },
@@ -207,5 +208,44 @@ describe('BookingMediaService', () => {
     await expect(service.deleteMedia(actor, booking.id, 'missing')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('rejects BEFORE_SERVICE photo upload when 5 photos already exist', async () => {
+    repository.countMediaByPhase.mockResolvedValue(5);
+
+    await expect(
+      service.prepareUpload(actor, booking.id, {
+        fileName: 'extra.jpg',
+        contentType: 'image/jpeg',
+        uploadPhase: MediaUploadPhase.BEFORE_SERVICE,
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects BEFORE_SERVICE batch upload that exceeds 5 photos', async () => {
+    repository.countMediaByPhase.mockResolvedValue(3);
+
+    await expect(
+      service.prepareBatchUpload(actor, booking.id, {
+        files: [
+          { fileName: 'a.jpg', contentType: 'image/jpeg' },
+          { fileName: 'b.jpg', contentType: 'image/jpeg' },
+          { fileName: 'c.jpg', contentType: 'image/jpeg' },
+        ],
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects BEFORE_SERVICE video upload when 1 video already exists', async () => {
+    repository.countMediaByPhase.mockResolvedValue(1);
+
+    await expect(
+      service.prepareUpload(actor, booking.id, {
+        fileName: 'extra.mp4',
+        contentType: 'video/mp4',
+        type: MediaType.VIDEO,
+        uploadPhase: MediaUploadPhase.BEFORE_SERVICE,
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 });

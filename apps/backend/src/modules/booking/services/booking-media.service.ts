@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, MediaType, Role } from '@prisma/client';
+import { BookingStatus, MediaType, MediaUploadPhase, Role } from '@prisma/client';
 
 import { AuthenticatedUser } from '../../../common/interfaces/auth.interface';
 import { StorageService } from '../../../common/storage/storage.service';
@@ -17,6 +17,8 @@ const IMAGE_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const VIDEO_CONTENT_TYPES = new Set(['video/mp4', 'video/quicktime', 'video/webm']);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_VIDEO_BYTES = 30 * 1024 * 1024; // 30 MB
+const MAX_BEFORE_SERVICE_IMAGES = 5;
+const MAX_BEFORE_SERVICE_VIDEOS = 1;
 const UPLOADABLE_STATUSES: BookingStatus[] = [
   BookingStatus.DRAFT,
   BookingStatus.CONFIRMED,
@@ -39,6 +41,7 @@ export class BookingMediaService {
     const booking = await this.requireBookingAccess(actor, bookingId);
     this.ensureUploadableStatus(booking.status);
     this.validateMedia(dto);
+    await this.ensureMediaCountWithinLimit(bookingId, [dto]);
 
     const key = this.storageService.generateKey(`bookings/${bookingId}`, dto.fileName);
     const uploadUrl = await this.storageService.getUploadUrl({
@@ -71,10 +74,11 @@ export class BookingMediaService {
   ) {
     const booking = await this.requireBookingAccess(actor, bookingId);
     this.ensureUploadableStatus(booking.status);
+    dto.files.forEach((file) => this.validateMedia(file));
+    await this.ensureMediaCountWithinLimit(bookingId, dto.files);
 
     const uploads = await Promise.all(
       dto.files.map(async (file) => {
-        this.validateMedia(file);
         const key = this.storageService.generateKey(`bookings/${bookingId}`, file.fileName);
         const uploadUrl = await this.storageService.getUploadUrl({
           key,
@@ -186,6 +190,51 @@ export class BookingMediaService {
         message: `${type} file size exceeds the allowed limit`,
         errorCode: ErrorCodes.MEDIA_SIZE_EXCEEDED,
       });
+    }
+  }
+
+  private async ensureMediaCountWithinLimit(bookingId: string, files: CreateBookingMediaDto[]) {
+    let incomingBeforeImages = 0;
+    let incomingBeforeVideos = 0;
+
+    for (const file of files) {
+      const phase = file.uploadPhase ?? MediaUploadPhase.BEFORE_SERVICE;
+      if (phase !== MediaUploadPhase.BEFORE_SERVICE) continue;
+
+      const type = file.type ?? this.inferMediaType(file.contentType);
+      if (type === MediaType.VIDEO) {
+        incomingBeforeVideos += 1;
+      } else {
+        incomingBeforeImages += 1;
+      }
+    }
+
+    if (incomingBeforeImages > 0) {
+      const existingImages = await this.mediaRepository.countMediaByPhase(
+        bookingId,
+        MediaUploadPhase.BEFORE_SERVICE,
+        MediaType.IMAGE,
+      );
+      if (existingImages + incomingBeforeImages > MAX_BEFORE_SERVICE_IMAGES) {
+        throw new BadRequestException({
+          message: `Maximum ${MAX_BEFORE_SERVICE_IMAGES} photos allowed for issue details`,
+          errorCode: ErrorCodes.MEDIA_UPLOAD_FAILED,
+        });
+      }
+    }
+
+    if (incomingBeforeVideos > 0) {
+      const existingVideos = await this.mediaRepository.countMediaByPhase(
+        bookingId,
+        MediaUploadPhase.BEFORE_SERVICE,
+        MediaType.VIDEO,
+      );
+      if (existingVideos + incomingBeforeVideos > MAX_BEFORE_SERVICE_VIDEOS) {
+        throw new BadRequestException({
+          message: `Maximum ${MAX_BEFORE_SERVICE_VIDEOS} video allowed for issue details`,
+          errorCode: ErrorCodes.MEDIA_UPLOAD_FAILED,
+        });
+      }
     }
   }
 

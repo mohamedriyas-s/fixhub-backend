@@ -17,7 +17,7 @@ export class ProposeAdditionalChargeDto {
   )
   @IsPositive({ message: 'Amount must be a positive number greater than 0' })
   @Min(1, { message: 'Amount must be at least ₹1' })
-  @Max(100000, { message: 'Amount cannot exceed ₹100,000' })
+  @Max(15000000, { message: 'Amount cannot exceed ₹15,000,000' })
   amount!: number;
 
   @ApiPropertyOptional({
@@ -49,7 +49,7 @@ export class ProposeRevisionDto {
   )
   @IsPositive({ message: 'Revised amount must be greater than 0' })
   @Min(1, { message: 'Revised amount must be at least ₹1' })
-  @Max(200000, { message: 'Revised amount cannot exceed ₹200,000' })
+  @Max(15000000, { message: 'Revised amount cannot exceed ₹15,000,000' })
   revisedAmount?: number;
 
   @ApiPropertyOptional({ example: 50.0, description: 'Additional charge requested in INR' })
@@ -61,7 +61,7 @@ export class ProposeRevisionDto {
   )
   @IsPositive({ message: 'Amount must be greater than 0' })
   @Min(1, { message: 'Amount must be at least ₹1' })
-  @Max(100000, { message: 'Amount cannot exceed ₹100,000' })
+  @Max(15000000, { message: 'Amount cannot exceed ₹15,000,000' })
   amount?: number;
 
   @ApiPropertyOptional({ example: 'AC capacitor replacement' })
