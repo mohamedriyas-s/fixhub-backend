@@ -24,8 +24,34 @@ void showPriceRevisionSheet(BuildContext context, Job job) {
   showAdditionalChargeSheet(context, job);
 }
 
-String _fmtAmount(double amount) =>
-    amount == amount.roundToDouble() ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+const double _kMaxAdditionalCharge = 15000000.0; // 15,000K
+
+String _fmtAmount(double amount) {
+  if (!amount.isFinite) return '0';
+  return amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
+}
+
+class _MaxValueInputFormatter extends TextInputFormatter {
+  final double maxValue;
+
+  const _MaxValueInputFormatter(this.maxValue);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (text.isEmpty || text == '.') return newValue;
+    final parsed = double.tryParse(text);
+    if (parsed == null || !parsed.isFinite || parsed > maxValue) {
+      return oldValue;
+    }
+    return newValue;
+  }
+}
 
 class _AdditionalChargeSheet extends ConsumerStatefulWidget {
   final Job job;
@@ -60,12 +86,12 @@ class _AdditionalChargeSheetState
   }
 
   bool get _canSubmit {
-    return _enteredAmount > 0 && _enteredAmount <= 100000;
+    return _enteredAmount > 0 && _enteredAmount <= _kMaxAdditionalCharge;
   }
 
   void _addQuickAmount(int delta) {
     final current = _enteredAmount;
-    final next = (current + delta).clamp(0.0, 99999.0);
+    final next = (current + delta).clamp(0.0, _kMaxAdditionalCharge);
     _amountController.text = next.toStringAsFixed(0);
     setState(() {});
   }
@@ -83,8 +109,8 @@ class _AdditionalChargeSheetState
       setState(() => _error = 'Please enter a valid amount greater than ₹0');
       return;
     }
-    if (amount > 100000) {
-      setState(() => _error = 'Amount cannot exceed ₹100,000');
+    if (amount > _kMaxAdditionalCharge) {
+      setState(() => _error = 'Amount cannot exceed ₹15,000,000');
       return;
     }
 
@@ -284,7 +310,8 @@ class _AdditionalChargeSheetState
                           FilteringTextInputFormatter.allow(
                             RegExp(r'^\d*\.?\d{0,2}'),
                           ),
-                          LengthLimitingTextInputFormatter(9),
+                          const _MaxValueInputFormatter(_kMaxAdditionalCharge),
+                          LengthLimitingTextInputFormatter(11),
                         ],
                         onChanged: (_) => setState(() {}),
                         validator: (value) {
@@ -295,8 +322,8 @@ class _AdditionalChargeSheetState
                           if (parsed == null || parsed <= 0) {
                             return 'Enter a valid positive number greater than ₹0';
                           }
-                          if (parsed > 100000) {
-                            return 'Amount cannot exceed ₹100,000';
+                          if (parsed > _kMaxAdditionalCharge) {
+                            return 'Amount cannot exceed ₹15,000,000';
                           }
                           return null;
                         },

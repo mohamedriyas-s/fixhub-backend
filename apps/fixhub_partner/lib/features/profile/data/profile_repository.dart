@@ -175,7 +175,13 @@ class ProfileRepository {
     final uploadUrl = prepData['uploadUrl'] as String;
     final s3Key = prepData['key'] as String;
 
-    final rawDio = Dio();
+    final rawDio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 60),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
     await rawDio.put(
       uploadUrl,
       data: imageFile.openRead(),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../../core/config/theme/app_colors.dart';
 import '../../../core/config/theme/app_spacing.dart';
 import '../../../core/config/theme/app_radius.dart';
 import '../../../core/widgets/fp_card.dart';
+import '../../../core/widgets/fp_network_image.dart';
 import '../../../core/widgets/fp_skeleton.dart';
 import '../../../core/widgets/fp_offline_banner.dart';
 import '../../../core/widgets/fp_button.dart';
@@ -28,9 +30,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _phoneController = TextEditingController();
   bool _isEditing = false;
   bool _isSaving = false;
-  bool _isUploadingPhoto = false;
+  File? _pickedProfileImage;
 
-  Future<void> _pickAndUploadProfileImage() async {
+  Future<void> _pickProfileImage() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
       source: ImageSource.gallery,
@@ -38,33 +40,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       maxWidth: 1024,
     );
     if (picked == null || !mounted) return;
-
-    setState(() => _isUploadingPhoto = true);
-    try {
-      await ref
-          .read(profileRepositoryProvider)
-          .uploadProfileImage(File(picked.path));
-      await ref.read(profileProvider.notifier).load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile photo updated!'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to upload profile photo. Please try again.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isUploadingPhoto = false);
-    }
+    setState(() => _pickedProfileImage = File(picked.path));
   }
 
   @override
@@ -111,7 +87,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             )
           else
             TextButton(
-              onPressed: () => setState(() => _isEditing = false),
+              onPressed: _isSaving
+                  ? null
+                  : () => setState(() {
+                        _isEditing = false;
+                        _pickedProfileImage = null;
+                      }),
               child: const Text('Cancel'),
             ),
         ],
@@ -172,16 +153,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           border: Border.all(color: AppColors.border, width: 2),
                         ),
                         child: ClipOval(
-                          child: profile.profilePictureUrl != null
-                              ? Image.network(
-                                  profile.profilePictureUrl!,
+                          child: _pickedProfileImage != null
+                              ? Image.file(
+                                  _pickedProfileImage!,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      _AvatarPlaceholder(
-                                        name: profile.displayName,
-                                      ),
                                 )
-                              : _AvatarPlaceholder(name: profile.displayName),
+                              : profile.profilePictureUrl != null
+                                  ? FpNetworkImage(
+                                      profile.profilePictureUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _AvatarPlaceholder(
+                                            name: profile.displayName,
+                                          ),
+                                    )
+                                  : _AvatarPlaceholder(
+                                      name: profile.displayName,
+                                    ),
                         ),
                       ),
                       if (_isEditing)
@@ -189,9 +177,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           bottom: 0,
                           right: 0,
                           child: GestureDetector(
-                            onTap: _isUploadingPhoto
-                                ? null
-                                : _pickAndUploadProfileImage,
+                            onTap: _isSaving ? null : _pickProfileImage,
                             child: Container(
                               width: 28,
                               height: 28,
@@ -200,19 +186,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 2),
                               ),
-                              child: _isUploadingPhoto
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(6),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.camera_alt_outlined,
-                                      size: 14,
-                                      color: Colors.white,
-                                    ),
+                              child: const Icon(
+                                Icons.camera_alt_outlined,
+                                size: 14,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -275,6 +253,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     onSave: () async {
                       setState(() => _isSaving = true);
                       try {
+                        String? uploadedImageUrl;
+                        if (_pickedProfileImage != null) {
+                          uploadedImageUrl = await ref
+                              .read(profileRepositoryProvider)
+                              .uploadProfileImage(_pickedProfileImage!);
+                        }
                         final phoneText = _phoneController.text.trim();
                         final updated = await ref.read(profileProvider.notifier).updateProfile(
                           name: _nameController.text.trim().isNotEmpty
@@ -285,18 +269,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           email: _emailController.text.trim().isNotEmpty
                               ? _emailController.text.trim()
                               : null,
+                          profilePictureUrl: uploadedImageUrl,
                         );
                         // Synchronize updated user info into authProvider
                         ref.read(authProvider.notifier).updateUser(
                           name: updated.name,
                           email: updated.email,
                           phone: updated.phone ?? '',
+                          profilePictureUrl: uploadedImageUrl ?? updated.profilePictureUrl,
                         );
                         if (mounted) {
                           _nameController.text = updated.name ?? '';
                           _emailController.text = updated.email ?? '';
                           _phoneController.text = updated.phone ?? '';
-                          setState(() => _isEditing = false);
+                          setState(() {
+                            _pickedProfileImage = null;
+                            _isEditing = false;
+                          });
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Profile updated successfully'),
@@ -305,11 +294,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         }
                       } catch (e) {
                         if (mounted) {
+                          final message = e is DioException && e.error is Failure
+                              ? (e.error as Failure).message
+                              : (e is Failure
+                                    ? e.message
+                                    : 'Failed to update profile');
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                e is Failure ? e.message : 'Failed to update profile',
-                              ),
+                              content: Text(message),
                               backgroundColor: AppColors.error,
                             ),
                           );
