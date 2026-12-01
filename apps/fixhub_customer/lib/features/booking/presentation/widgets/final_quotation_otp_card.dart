@@ -5,6 +5,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_radius.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/widgets/fixhub_button.dart';
 import '../../../../core/widgets/fixhub_card.dart';
@@ -103,7 +104,10 @@ class _FinalQuotationOtpCardState extends ConsumerState<FinalQuotationOtpCard> {
         setState(() => _isProcessing = false);
         FixHubSnackbar.show(
           context: context,
-          message: 'Unable to initiate payment: $e',
+          message: friendlyErrorMessage(
+            e,
+            fallback: 'Unable to initiate payment. Please try again.',
+          ),
           type: SnackbarType.error,
         );
       }

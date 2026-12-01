@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/config/theme/app_colors.dart';
 import '../../../core/config/theme/app_spacing.dart';
 import '../../../core/config/theme/app_radius.dart';
+import '../../../core/error/error_message.dart';
 import '../../../core/widgets/fp_card.dart';
 import '../../../core/widgets/fp_skeleton.dart';
 import '../domain/job_offer_models.dart';
@@ -189,7 +190,12 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to accept: $e'),
+            content: Text(
+              friendlyErrorMessage(
+                e,
+                fallback: 'Could not accept job offer. Please try again.',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );

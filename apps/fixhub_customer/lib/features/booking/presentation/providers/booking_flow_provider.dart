@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import '../../../../core/error/error_message.dart';
 import '../../data/models/address_model.dart';
 import '../../data/models/time_slot_model.dart';
 import '../../../home/data/models/sub_service_model.dart';
@@ -123,7 +123,13 @@ class BookingFlowNotifier extends StateNotifier<BookingFlowState> {
       final draft = await repo.createDraft(payload);
       state = state.copyWith(draftBookingId: draft.id, isLoading: false);
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: friendlyErrorMessage(
+          e,
+          fallback: 'Failed to create booking. Please try again.',
+        ),
+      );
       rethrow;
     }
   }

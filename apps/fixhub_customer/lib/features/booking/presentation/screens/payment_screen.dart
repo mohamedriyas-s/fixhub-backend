@@ -7,6 +7,7 @@ import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_radius.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_button.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/router/route_names.dart';
 import '../providers/booking_flow_provider.dart';
 import '../providers/booking_provider.dart';
@@ -102,7 +103,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     } catch (e) {
       setState(() {
         _isProcessing = false;
-        _errorMessage = 'Failed to create payment order: $e';
+        _errorMessage = friendlyErrorMessage(
+          e,
+          fallback: 'Failed to create payment order. Please try again.',
+        );
       });
       if (mounted) {
         FixHubSnackbar.error(context, _errorMessage!);

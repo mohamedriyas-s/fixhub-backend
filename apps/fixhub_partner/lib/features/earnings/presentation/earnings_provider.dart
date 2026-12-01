@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/error/error_message.dart';
 import '../data/earnings_repository.dart';
 
 enum EarningsPeriod { thisWeek, lastWeek, thisMonth, custom }
@@ -60,7 +61,13 @@ class EarningsNotifier extends Notifier<EarningsState> {
         isLoading: false,
       );
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: friendlyErrorMessage(
+          e,
+          fallback: 'Could not load earnings. Please try again.',
+        ),
+      );
     }
   }
 

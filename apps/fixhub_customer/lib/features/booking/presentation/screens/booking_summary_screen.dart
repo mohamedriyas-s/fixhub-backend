@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_radius.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_button.dart';
@@ -71,10 +72,13 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
       if (mounted) context.push(RouteNames.payment);
     } catch (e) {
       if (mounted) {
-        final rawMsg = e
-            .toString()
-            .replaceAll(RegExp(r'^(Exception:\s*|DioException:\s*)'), '');
-        FixHubSnackbar.error(context, rawMsg);
+        FixHubSnackbar.error(
+          context,
+          friendlyErrorMessage(
+            e,
+            fallback: 'Could not create booking. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

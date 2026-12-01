@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_radius.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_button.dart';
 import '../../../../core/widgets/fixhub_card.dart';
@@ -51,17 +52,22 @@ class _AddIssueDetailsScreenState
   final Set<String> _selectedChips = {};
 
   bool _isSaving = false;
+  bool _isLoadingMedia = true;
+  bool _loadMediaFailed = false;
   int _uploadingIndex = -1;
   double _uploadProgress = 0.0;
   String? _uploadStatusText;
 
   static const Set<String> _supportedVideoExts = {'mp4', 'mov', 'webm'};
 
+  bool _isMediaVideo(Map<String, dynamic> media) =>
+      (media['type'] ?? media['mediaType'])?.toString().toUpperCase() == 'VIDEO';
+
   int get _existingPhotoCount =>
-      _existingMedia.where((m) => m['mediaType'] != 'VIDEO').length;
+      _existingMedia.where((m) => !_isMediaVideo(m)).length;
 
   int get _existingVideoCount =>
-      _existingMedia.where((m) => m['mediaType'] == 'VIDEO').length;
+      _existingMedia.where(_isMediaVideo).length;
 
   int get _totalPhotoCount => _existingPhotoCount + _selectedPhotos.length;
 
@@ -78,6 +84,12 @@ class _AddIssueDetailsScreenState
   }
 
   Future<void> _loadExistingMedia() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingMedia = true;
+        _loadMediaFailed = false;
+      });
+    }
     try {
       final booking = await ref
           .read(bookingRepositoryProvider)
@@ -95,10 +107,17 @@ class _AddIssueDetailsScreenState
             booking.beforeServiceMedia,
           );
           _quickChips = serviceChips;
+          _isLoadingMedia = false;
+          _loadMediaFailed = false;
         });
       }
     } catch (_) {
-      // Non-blocking: edit screen still works for new uploads
+      if (mounted) {
+        setState(() {
+          _isLoadingMedia = false;
+          _loadMediaFailed = true;
+        });
+      }
     }
   }
 
@@ -154,12 +173,62 @@ class _AddIssueDetailsScreenState
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    if (_totalPhotoCount >= _kMaxPhotos) {
+    if (_isLoadingMedia) return;
+    if (_loadMediaFailed) {
+      FixHubSnackbar.error(context, 'Please retry loading existing media first');
+      return;
+    }
+    final remaining = _kMaxPhotos - _totalPhotoCount;
+    if (remaining <= 0) {
       FixHubSnackbar.error(context, 'Maximum $_kMaxPhotos photos allowed');
       return;
     }
 
     try {
+      if (source == ImageSource.gallery && remaining > 1) {
+        final files = await _picker.pickMultiImage(
+          imageQuality: 85,
+          maxWidth: 1920,
+          limit: remaining,
+        );
+        if (files.isEmpty || !mounted) return;
+
+        final validFiles = <XFile>[];
+        int oversizedCount = 0;
+        bool limitReached = false;
+
+        for (final file in files) {
+          if (validFiles.length >= remaining) {
+            limitReached = true;
+            break;
+          }
+          final length = await file.length();
+          if (length > _kMaxPhotoBytes) {
+            oversizedCount++;
+            continue;
+          }
+          validFiles.add(file);
+        }
+
+        if (!mounted) return;
+        if (validFiles.isNotEmpty) {
+          setState(() => _selectedPhotos.addAll(validFiles));
+        }
+
+        if (oversizedCount > 0) {
+          FixHubSnackbar.error(
+            context,
+            '$oversizedCount photo(s) skipped (must be smaller than 2MB)',
+          );
+        } else if (limitReached) {
+          FixHubSnackbar.error(
+            context,
+            'Only $remaining more photo(s) allowed (max $_kMaxPhotos)',
+          );
+        }
+        return;
+      }
+
       final file = await _picker.pickImage(
         source: source,
         imageQuality: 85,
@@ -183,6 +252,11 @@ class _AddIssueDetailsScreenState
   }
 
   Future<void> _pickVideo(ImageSource source) async {
+    if (_isLoadingMedia) return;
+    if (_loadMediaFailed) {
+      FixHubSnackbar.error(context, 'Please retry loading existing media first');
+      return;
+    }
     if (_hasAnyVideo) {
       FixHubSnackbar.error(context, 'Maximum $_kMaxVideos video allowed');
       return;
@@ -399,8 +473,10 @@ class _AddIssueDetailsScreenState
           _uploadingIndex = -1;
           _uploadStatusText = null;
         });
-        final msg = e.toString().replaceAll(RegExp(r'^(Exception:\s*|DioException:\s*)'), '');
-        FixHubSnackbar.error(context, msg.isNotEmpty ? msg : 'Failed to save issue details');
+        FixHubSnackbar.error(
+          context,
+          friendlyErrorMessage(e, fallback: 'Failed to save issue details'),
+        );
       }
     }
   }
@@ -503,15 +579,39 @@ class _AddIssueDetailsScreenState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Photos & Video', style: textTheme.titleMedium),
-                    Text(
-                      '$_totalPhotoCount/$_kMaxPhotos photos' +
-                          (_hasAnyVideo ? ', 1 video' : ''),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                    if (_isLoadingMedia)
+                      Text(
+                        'Loading media...',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      )
+                    else
+                      Text(
+                        '$_totalPhotoCount/$_kMaxPhotos photos, ${_hasAnyVideo ? 1 : 0}/$_kMaxVideos video',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
+                if (_loadMediaFailed) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Could not load existing media.',
+                          style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _loadExistingMedia,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.sm),
 
                 // Action buttons for picking
@@ -535,7 +635,7 @@ class _AddIssueDetailsScreenState
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        onPressed: _isSaving
+                        onPressed: (_isSaving || _isLoadingMedia || _loadMediaFailed)
                             ? null
                             : () => _showMediaSourceSheet(isVideo: false),
                       ),
@@ -559,7 +659,7 @@ class _AddIssueDetailsScreenState
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        onPressed: _isSaving
+                        onPressed: (_isSaving || _isLoadingMedia || _loadMediaFailed)
                             ? null
                             : () => _showMediaSourceSheet(isVideo: true),
                       ),
@@ -577,7 +677,7 @@ class _AddIssueDetailsScreenState
                       ..._existingMedia.map((media) {
                         final id = media['id']?.toString() ?? '';
                         final url = media['url']?.toString() ?? '';
-                        final isVideo = media['mediaType'] == 'VIDEO';
+                        final isVideo = _isMediaVideo(media);
                         final isDeleting = _deletingMediaId == id;
                         return Stack(
                           children: [

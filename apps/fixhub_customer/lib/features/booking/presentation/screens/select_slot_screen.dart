@@ -7,6 +7,7 @@ import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_radius.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_button.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/router/route_names.dart';
 import '../providers/booking_flow_provider.dart';
 import '../providers/booking_provider.dart';
@@ -291,7 +292,10 @@ class _SelectSlotScreenState extends ConsumerState<SelectSlotScreen> {
               error: (err, _) => FixHubEmptyState(
                 icon: Icons.error_outline,
                 title: 'Error loading slots',
-                message: err.toString(),
+                message: friendlyErrorMessage(
+                  err,
+                  fallback: 'Could not load available slots. Please try again.',
+                ),
               ),
               data: (backendAvailableSlots) {
                 // Map local slots, check availability against backend list

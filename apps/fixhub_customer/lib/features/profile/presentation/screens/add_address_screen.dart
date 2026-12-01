@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../../../../core/widgets/fixhub_button.dart';
 import '../../../../core/widgets/fixhub_text_field.dart';
@@ -185,10 +186,13 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
         }
       } catch (e) {
         if (mounted) {
-          final cleanErr = e
-              .toString()
-              .replaceAll(RegExp(r'^(Exception:\s*|DioException:\s*)'), '');
-          FixHubSnackbar.error(context, cleanErr);
+          FixHubSnackbar.error(
+            context,
+            friendlyErrorMessage(
+              e,
+              fallback: 'Could not save address. Please try again.',
+            ),
+          );
         }
       } finally {
         if (mounted) {

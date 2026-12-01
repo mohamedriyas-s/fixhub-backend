@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/theme/app_colors.dart';
 import '../../../core/config/theme/app_radius.dart';
 import '../../../core/config/theme/app_spacing.dart';
+import '../../../core/error/error_message.dart';
 import '../../../core/widgets/fp_button.dart';
 import '../domain/job_models.dart';
 import 'job_provider.dart';
@@ -143,7 +144,12 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to finalize amount: ${e.toString()}'),
+            content: Text(
+              friendlyErrorMessage(
+                e,
+                fallback: 'Failed to finalize amount. Please try again.',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );

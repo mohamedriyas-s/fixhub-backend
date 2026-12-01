@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/widgets/fixhub_button.dart';
 import '../../../booking/data/models/address_model.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
@@ -502,7 +503,12 @@ class _PinpointLocationScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update address: $e'),
+            content: Text(
+              friendlyErrorMessage(
+                e,
+                fallback: 'Failed to update address. Please try again.',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );

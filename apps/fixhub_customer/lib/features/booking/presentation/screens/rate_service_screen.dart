@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/widgets/fixhub_app_bar.dart';
 import '../providers/booking_provider.dart';
 
@@ -67,7 +68,9 @@ class _RateServiceScreenState extends ConsumerState<RateServiceScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to submit: $e'),
+            content: Text(
+              friendlyErrorMessage(e, fallback: 'Failed to submit review. Please try again.'),
+            ),
             backgroundColor: AppColors.error,
           ),
         );

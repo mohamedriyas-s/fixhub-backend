@@ -7,6 +7,7 @@ import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/local_storage.dart';
+import '../../../../core/error/error_message.dart';
 import '../../../../core/error/failures.dart';
 import '../../../notifications/data/datasources/fcm_service.dart';
 import '../../../booking/presentation/providers/booking_flow_provider.dart';
@@ -227,7 +228,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         status: AuthStatus.error,
-        errorMessage: 'Verification failed: ${e.toString().replaceFirst('Exception: ', '')}',
+        errorMessage: friendlyErrorMessage(
+          e,
+          fallback: 'Verification failed. Please try again.',
+        ),
         clearDevOtp: true,
       );
     }
