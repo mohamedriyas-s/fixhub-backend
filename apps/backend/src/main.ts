@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { AppModule } from './app.module';
+import { DELETE_ACCOUNT_HTML, PRIVACY_POLICY_HTML } from './common/legal/legal-pages';
 import { createValidationPipe } from './common/pipes/validation.pipe';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -108,6 +109,12 @@ async function bootstrap() {
   );
   httpAdapter.get('/health', (_req: Request, res: Response) =>
     res.status(200).json({ status: 'ok', service: 'fixhub-api' }),
+  );
+  httpAdapter.get('/privacy-policy', (_req: Request, res: Response) =>
+    res.status(200).type('text/html; charset=utf-8').send(PRIVACY_POLICY_HTML),
+  );
+  httpAdapter.get('/delete-account', (_req: Request, res: Response) =>
+    res.status(200).type('text/html; charset=utf-8').send(DELETE_ACCOUNT_HTML),
   );
   httpAdapter.head('/', (_req: Request, res: Response) => res.status(200).end());
 
