@@ -30,6 +30,14 @@ export class AuthService {
   // ── Send OTP ──────────────────────────────────────────────
 
   async sendOtp(dto: SendOtpDto) {
+    if (this.otpService.isReviewerDemoEmail(dto.email)) {
+      return {
+        message: 'OTP sent successfully',
+        expiresInSeconds: 300,
+        cooldownSeconds: 60,
+      };
+    }
+
     const { otp, expiresInSeconds } = await this.otpService.generateAndStore(dto.email);
 
     if (!otp) {

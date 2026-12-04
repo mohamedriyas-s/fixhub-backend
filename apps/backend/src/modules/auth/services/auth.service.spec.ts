@@ -53,6 +53,7 @@ describe('AuthService', () => {
             getCooldownRemaining: jest.fn(),
             getDevOtp: jest.fn().mockResolvedValue('123456'),
             cleanup: jest.fn(),
+            isReviewerDemoEmail: jest.fn().mockReturnValue(false),
           },
         },
         {

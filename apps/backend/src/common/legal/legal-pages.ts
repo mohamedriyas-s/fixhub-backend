@@ -83,8 +83,8 @@ export const DELETE_ACCOUNT_HTML = `<!DOCTYPE html>
 
     <h2>How to Request Deletion</h2>
     <ol>
-      <li>Send an email to <a href="mailto:support@helptab.in?subject=Account%20Deletion%20Request">support@helptab.in</a> from your registered email or include your <strong>registered phone number</strong> and which app you use (<strong>HelpTab</strong> or <strong>HelpTab Partner</strong>).</li>
-      <li>Our team will verify your identity via your registered phone number and process your request within <strong>7 business days</strong>.</li>
+      <li>Send an email to <a href="mailto:support@helptab.in?subject=Account%20Deletion%20Request">support@helptab.in</a> from your registered email or include your <strong>registered email address or phone number</strong> and which app you use (<strong>HelpTab</strong> or <strong>HelpTab Partner</strong>).</li>
+      <li>Our team will verify your identity via your registered email address or phone number and process your request within <strong>7 business days</strong>.</li>
     </ol>
 
     <h2>What Data Is Deleted</h2>

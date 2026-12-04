@@ -21,6 +21,8 @@ export class OtpService {
   private readonly otpLength: number;
   private readonly maxAttempts: number;
   private readonly cooldownSeconds: number;
+  private readonly reviewerDemoEmails: Set<string>;
+  private readonly reviewerDemoOtp: string;
 
   constructor(
     private readonly configService: ConfigService,
@@ -30,6 +32,21 @@ export class OtpService {
     this.otpLength = this.configService.get<number>('otp.length', 6);
     this.maxAttempts = 5;
     this.cooldownSeconds = 60;
+
+    const rawEmails = this.configService.get<string>('REVIEWER_DEMO_EMAILS', '');
+    this.reviewerDemoEmails = new Set(
+      rawEmails
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    this.reviewerDemoOtp = (this.configService.get<string>('REVIEWER_DEMO_OTP', '') ?? '').trim();
+  }
+
+  isReviewerDemoEmail(email: string): boolean {
+    return (
+      this.reviewerDemoOtp.length > 0 && this.reviewerDemoEmails.has(email.trim().toLowerCase())
+    );
   }
 
   private isSimulationMode(): boolean {
@@ -131,6 +148,14 @@ export class OtpService {
     reason?: 'EXPIRED' | 'INVALID' | 'MAX_ATTEMPTS';
     remainingAttempts?: number;
   }> {
+    if (this.isReviewerDemoEmail(email)) {
+      if (hashString(otp) === hashString(this.reviewerDemoOtp)) {
+        await this.cleanup(email);
+        return { valid: true };
+      }
+      return { valid: false, reason: 'INVALID', remainingAttempts: this.maxAttempts - 1 };
+    }
+
     const otpKey = `${OTP_PREFIX}${email}`;
     const attemptsKey = `${OTP_ATTEMPTS_PREFIX}${email}`;
 
