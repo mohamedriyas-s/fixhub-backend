@@ -50,9 +50,9 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBcpYVp18KzaIKO52ri2GjCFNcr21Mdk18',
-    appId: '1:357670111092:android:3ffe26bf818cd0a4890e21',
-    messagingSenderId: '357670111092',
+    apiKey: 'AIzaSyC58Y7-HwOnF-Tz-ympDXjon1pXLMp5EnQ',
+    appId: '1:1001588386190:android:af541fcfbb36096faa9cdf',
+    messagingSenderId: '1001588386190',
     projectId: 'magnetic-signer-514910-e6',
     storageBucket: 'magnetic-signer-514910-e6.firebasestorage.app',
   );
