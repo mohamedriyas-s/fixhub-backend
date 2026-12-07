@@ -68,14 +68,15 @@ class AuthRepository {
   }
 
   /// POST /auth/device — register FCM token with correct backend DTO shape
-  Future<void> registerDevice(String deviceToken, String platform) async {
+  Future<bool> registerDevice(String deviceToken, String platform) async {
     try {
       await _dio.post(
         ApiEndpoints.registerDevice,
         data: {'deviceToken': deviceToken, 'platform': platform},
       );
+      return true;
     } catch (_) {
-      // Non-critical — don't throw
+      return false;
     }
   }
 

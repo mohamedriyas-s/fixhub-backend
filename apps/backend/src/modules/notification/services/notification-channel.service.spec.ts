@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { SmsNotificationChannel } from './notification-channel.service';
+import { PrismaService } from '../../../common/database/prisma.service';
+import { PushNotificationChannel, SmsNotificationChannel } from './notification-channel.service';
 
 describe('Fast2SMS delivery', () => {
   const phone = '8190899870';
@@ -36,5 +37,50 @@ describe('Fast2SMS delivery', () => {
       .mockResolvedValue(Response.json({ return: false, status_code: 999 }));
 
     await expect(channel.send({ phone, body })).rejects.toThrow('code 999');
+  });
+});
+
+describe('PushNotificationChannel token pruning', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('deactivates tokens that fail with 403 SENDER_ID_MISMATCH', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = { deviceToken: { updateMany } } as unknown as PrismaService;
+    const channel = new PushNotificationChannel(
+      new ConfigService({ firebase: { projectId: 'magnetic-signer-514910-e6' } }),
+      prisma,
+    );
+
+    jest
+      .spyOn(channel as unknown as { getAccessToken: () => Promise<string> }, 'getAccessToken')
+      .mockResolvedValue('mock-oauth-token');
+
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 403,
+            message: 'SenderId mismatch',
+            status: 'PERMISSION_DENIED',
+            details: [{ errorCode: 'SENDER_ID_MISMATCH' }],
+          },
+        }),
+        { status: 403 },
+      ),
+    );
+
+    await expect(
+      channel.send({
+        tokens: ['stale-token-123'],
+        title: 'Test',
+        body: 'Body',
+      }),
+    ).rejects.toThrow('All FCM deliveries failed: Status 403');
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { token: 'stale-token-123' },
+      data: { isActive: false },
+    });
   });
 });

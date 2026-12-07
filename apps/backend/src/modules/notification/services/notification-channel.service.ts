@@ -84,11 +84,13 @@ export class PushNotificationChannel {
               `FCM delivery failed for token ${token.slice(0, 10)}...: ${response.status} ${errorBody}`,
             );
 
-            // Auto-prune dead/unregistered tokens (HTTP 404 or UNREGISTERED)
+            // Auto-prune dead, unregistered, or sender-mismatched tokens
             if (
               response.status === 404 ||
+              response.status === 403 ||
+              response.status === 400 ||
               errorBody.includes('UNREGISTERED') ||
-              response.status === 400
+              errorBody.includes('SENDER_ID_MISMATCH')
             ) {
               await this.deactivateToken(token);
             }

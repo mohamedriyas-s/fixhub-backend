@@ -136,14 +136,10 @@ class FcmService {
         settings.authorizationStatus == AuthorizationStatus.provisional) {
       debugPrint('FCM: Permission granted');
 
-      try {
-        final token = await _messaging.getToken();
-        if (token != null) {
-          debugPrint('FCM: Token obtained, syncing...');
-          await syncToken(token);
-        }
-      } catch (e) {
-        debugPrint('FCM: Failed to get token: $e');
+      final token = await _fetchTokenWithRetry();
+      if (token != null) {
+        debugPrint('FCM: Token obtained, syncing...');
+        await syncToken(token);
       }
     } else {
       debugPrint('FCM: Permission not granted (${settings.authorizationStatus})');
@@ -205,12 +201,39 @@ class FcmService {
     );
   }
 
+  Future<String?> _fetchTokenWithRetry({int maxAttempts = 4}) async {
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final token = await _messaging
+            .getToken()
+            .timeout(const Duration(seconds: 10));
+        if (token != null) {
+          return token;
+        }
+      } catch (e) {
+        final delay = Duration(seconds: attempt * 2);
+        debugPrint('FCM: getToken attempt $attempt failed: $e. '
+            'Retrying in ${delay.inSeconds}s...');
+        if (attempt < maxAttempts) {
+          await Future.delayed(delay);
+        }
+      }
+    }
+    debugPrint('FCM: All token fetch attempts failed.');
+    return null;
+  }
+
   /// Sync FCM token via the auth device registration endpoint.
   Future<void> syncToken(String token) async {
     try {
       final platform = Platform.isIOS ? 'IOS' : 'ANDROID';
-      await _ref.read(authRepositoryProvider).registerDevice(token, platform);
-      debugPrint('FCM: Token synced successfully');
+      final ok =
+          await _ref.read(authRepositoryProvider).registerDevice(token, platform);
+      if (ok) {
+        debugPrint('FCM: Token synced successfully');
+      } else {
+        debugPrint('FCM: Failed to sync token with backend');
+      }
     } catch (e) {
       debugPrint('FCM: Failed to sync token: $e');
     }
