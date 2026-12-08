@@ -34,7 +34,13 @@ import { Server, Socket } from 'socket.io';
 @WebSocketGateway({
   namespace: '/admin-notifications',
   cors: {
-    origin: process.env.ADMIN_CORS_ORIGIN ?? 'http://localhost:3001',
+    origin: process.env.ADMIN_CORS_ORIGIN
+      ? process.env.ADMIN_CORS_ORIGIN.split(',').map((o) => o.trim())
+      : [
+          'http://localhost:3001',
+          'https://fixhub-admin-neon.vercel.app',
+          'https://admin.helptab.in',
+        ],
     credentials: true,
   },
   transports: ['websocket', 'polling'],
@@ -97,10 +103,7 @@ export class AdminNotificationsGateway implements OnGatewayConnection, OnGateway
   // ─── Client → Server ────────────────────────────────────────────────────
 
   @SubscribeMessage('mark_read')
-  async handleMarkRead(
-    @ConnectedSocket() _client: Socket,
-    @MessageBody() data: { id: string },
-  ) {
+  async handleMarkRead(@ConnectedSocket() _client: Socket, @MessageBody() data: { id: string }) {
     // Delegated to AdminNotificationService via REST endpoint;
     // this allows the client to also trigger it via WS if preferred.
     this.broadcastToAdmin('notification:read', { id: data.id });

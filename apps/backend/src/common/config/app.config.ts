@@ -215,7 +215,8 @@ export const appConfig = () => {
 
     cors: {
       origins: (
-        process.env.CORS_ORIGINS || 'http://localhost:3001,https://fixhub-admin-neon.vercel.app'
+        process.env.CORS_ORIGINS ||
+        'http://localhost:3001,https://fixhub-admin-neon.vercel.app,https://admin.helptab.in'
       )
         .split(',')
         .map((origin) => origin.trim())
