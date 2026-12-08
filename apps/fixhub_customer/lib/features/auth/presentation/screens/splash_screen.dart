@@ -116,28 +116,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       children: [
                         // Logo container
                         Container(
-                          width: 88,
-                          height: 88,
+                          width: 96,
+                          height: 96,
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.buttonPrimary,
+                            color: AppColors.elevatedSurface,
                             borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.buttonPrimary.withValues(alpha: 0.2),
-                                blurRadius: 24,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
+                            border: Border.all(color: AppColors.border),
                           ),
-                          child: const Icon(
-                            Icons.build_rounded,
-                            color: Colors.white,
-                            size: 44,
+                          child: Image.asset(
+                            'assets/images/logo_icon.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         Text(
-                          'FixHub',
+                          'HelpTab',
                           style: Theme.of(context)
                               .textTheme
                               .displayLarge

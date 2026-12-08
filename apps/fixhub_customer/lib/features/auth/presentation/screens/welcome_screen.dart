@@ -119,22 +119,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: AppColors.buttonPrimary,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Icon(
-                                  Icons.build_rounded,
-                                  color: Colors.white,
-                                  size: 14,
-                                ),
+                              Image.asset(
+                                'assets/images/logo_icon.png',
+                                width: 22,
+                                height: 22,
+                                fit: BoxFit.contain,
                               ),
                               const SizedBox(width: AppSpacing.xs),
                               Text(
-                                'FixHub',
+                                'HelpTab',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleMedium

@@ -86,22 +86,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               ScaleTransition(
                 scale: _scaleAnim,
                 child: Container(
-                  width: 88,
-                  height: 88,
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Icon(
-                    Icons.build_circle_rounded,
                     color: Colors.white,
-                    size: 44,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Image.asset(
+                    'assets/images/logo_icon.png',
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
               Text(
-                'FixHub Partner',
+                'HelpTab Partner',
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w700,
