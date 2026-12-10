@@ -1,6 +1,7 @@
 import { ErrorCodes } from '@fixhub/shared';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -46,6 +47,16 @@ export class TechnicianService {
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     // Verify technician exists
     await this.resolveTechnicianId(userId);
+
+    if (dto.phone) {
+      const existingUser = await this.prisma.user.findFirst({
+        where: { phone: dto.phone, id: { not: userId } },
+        select: { id: true },
+      });
+      if (existingUser) {
+        throw new ConflictException('This phone number already exists with another account.');
+      }
+    }
 
     const result = await this.technicianRepository.updateProfile(userId, {
       name: dto.name,

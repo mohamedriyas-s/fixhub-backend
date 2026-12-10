@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/onboarding_repository.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../../core/error/failures.dart';
 import '../../../core/services/location_service.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 
@@ -207,9 +209,14 @@ class SetupWizardNotifier extends Notifier<SetupWizardState> {
 
       state = state.copyWith(isSubmitting: false);
     } catch (e) {
+      final message = e is DioException && e.error is Failure
+          ? (e.error as Failure).message
+          : (e is Failure
+                ? e.message
+                : 'Something went wrong. Please try again.');
       state = state.copyWith(
         isSubmitting: false,
-        error: 'Something went wrong. Please try again.',
+        error: message,
       );
       rethrow;
     }

@@ -136,8 +136,7 @@ class ProfileNotifier extends AsyncNotifier<TechnicianProfile?> {
       );
       state = AsyncValue.data(updated);
       return updated;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (e) {
       rethrow;
     }
   }
