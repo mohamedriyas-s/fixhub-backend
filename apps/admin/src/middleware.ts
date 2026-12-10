@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-const publicRoutes = ['/login', '/_next', '/favicon.ico', '/api'];
+const publicRoutes = ['/login', '/_next', '/favicon.ico', '/api', '/images'];
 const sessionMarker = 'fixhubAdminSession';
 
 export async function middleware(request: NextRequest) {
@@ -56,7 +56,8 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - images (public static images)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|images/).*)',
   ],
 };
