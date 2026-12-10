@@ -210,7 +210,7 @@ export const appConfig = () => {
     sms: {
       provider: cleanEnvString(process.env.SMS_PROVIDER) || 'DEV',
       apiKey: cleanEnvString(process.env.SMS_API_KEY),
-      senderId: cleanEnvString(process.env.SMS_SENDER_ID) || 'FIXHUB',
+      senderId: cleanEnvString(process.env.SMS_SENDER_ID) || 'HELPTAB',
     },
 
     cors: {
