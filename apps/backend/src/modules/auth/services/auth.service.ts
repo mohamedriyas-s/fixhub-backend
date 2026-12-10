@@ -13,6 +13,7 @@ import * as bcrypt from 'bcrypt';
 
 import { AdminLoginDto, SendOtpDto, VerifyOtpDto } from '../dto';
 import { AuthRepository } from '../repositories/auth.repository';
+import { buildOtpEmailPayload } from '../templates/otp-email.template';
 import { OtpService } from './otp.service';
 import { TokenService } from './token.service';
 
@@ -56,14 +57,14 @@ export class AuthService {
     const from = this.config.get<string>('OTP_EMAIL_FROM');
     if (apiKey && from) {
       try {
+        const emailPayload = buildOtpEmailPayload(otp, Math.ceil(expiresInSeconds / 60));
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             from,
             to: [dto.email],
-            subject: 'Your HelpTab sign-in code',
-            text: `Your HelpTab sign-in code is ${otp}. It expires in ${Math.ceil(expiresInSeconds / 60)} minutes.`,
+            ...emailPayload,
           }),
           signal: AbortSignal.timeout(5000),
         });

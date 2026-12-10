@@ -131,6 +131,16 @@ describe('AuthService', () => {
             body: expect.stringContaining('Your HelpTab sign-in code'),
           }),
         );
+        const [, requestInit] = fetchMock.mock.calls[0];
+        const parsedBody = JSON.parse(String(requestInit?.body));
+        expect(parsedBody.html).toContain('cid:helptab-logo');
+        expect(parsedBody.html).toContain('123456');
+        expect(parsedBody.attachments).toEqual([
+          expect.objectContaining({
+            filename: 'helptab-logo.png',
+            content_id: 'helptab-logo',
+          }),
+        ]);
       } finally {
         fetchMock.mockRestore();
       }
