@@ -100,7 +100,7 @@ export function Header({ onCommandPalette }: HeaderProps) {
           </div>
           <div className="hidden sm:block">
             <div className="text-xs font-semibold text-[#111827]">Admin</div>
-            <div className="text-[10px] text-[#9CA3AF]">admin@fixhub.in</div>
+            <div className="text-[10px] text-[#9CA3AF]">admin@helptab.in</div>
           </div>
         </div>
       </div>
