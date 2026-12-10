@@ -45,7 +45,6 @@ async function bootstrap() {
   // CORS
   const corsOrigins = configService.get<string[]>('cors.origins', [
     'http://localhost:3001',
-    'https://fixhub-admin-neon.vercel.app',
     'https://admin.helptab.in',
   ]);
   app.enableCors({
