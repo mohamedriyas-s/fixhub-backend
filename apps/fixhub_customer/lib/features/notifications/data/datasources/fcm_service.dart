@@ -195,7 +195,8 @@ class FCMService {
     if (bookingId != null && bookingId.isNotEmpty) {
       _ref.invalidate(bookingDetailProvider(bookingId));
     }
-    await showLocalNotification(message);
+    // Do not show an outside system notification while the user is actively
+    // inside the app; background/terminated pushes are handled by the OS.
   }
 
   /// Called when the user taps a notification while the app is in the background
