@@ -1,9 +1,7 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
 import {
   BarChart2,
-  Bell,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -11,22 +9,15 @@ import {
   CreditCard,
   FileText,
   LayoutDashboard,
-  LogOut,
   MapPin,
-  Settings,
-  Shield,
   Tag,
   Users,
   Wrench,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import * as React from 'react';
-import { toast } from 'sonner';
 
-import { apiClient } from '@/lib/api/client';
-import { endpoints } from '@/lib/api/endpoints';
-import { clearAdminSessionMarker } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -70,38 +61,16 @@ const navGroups: NavGroup[] = [
       { label: 'Reports', href: '/reports', icon: BarChart2 },
     ],
   },
-  {
-    title: 'System',
-    items: [
-      { label: 'Notifications', href: '/notifications', icon: Bell, disabled: true },
-      { label: 'Settings', href: '/settings', icon: Settings, disabled: true },
-      { label: 'Audit Logs', href: '/audit-logs', icon: Shield, disabled: true },
-    ],
-  },
 ];
 
 export function Sidebar() {
   const [collapsed, setCollapsed] = React.useState(false);
   const pathname = usePathname();
-  const router = useRouter();
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
   };
-
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      await apiClient.post(endpoints.auth.logout);
-    },
-    onSettled: () => {
-      // Regardless of success or failure, we clear local storage and redirect
-      // to ensure the user is not stuck if the token is already expired.
-      localStorage.removeItem('fixhub_admin_token');
-      clearAdminSessionMarker();
-      window.location.href = '/login?logout=1';
-    },
-  });
 
   return (
     <aside
@@ -111,7 +80,10 @@ export function Sidebar() {
       )}
     >
       {/* Logo */}
-      <div className="flex h-14 items-center border-b border-[#E5E7EB] px-4">
+      <Link
+        href="/"
+        className="flex h-14 items-center border-b border-[#E5E7EB] px-4 transition-colors hover:bg-[#F9FAFB]"
+      >
         {collapsed ? (
           <img
             src="/images/admin-logo.svg"
@@ -131,7 +103,7 @@ export function Sidebar() {
             </span>
           </div>
         )}
-      </div>
+      </Link>
 
       {/* Collapse toggle */}
       <button
@@ -193,29 +165,6 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
-
-      {/* Bottom — Profile */}
-      <div className="border-t border-[#E5E7EB] p-2">
-        <Link href="/profile" className={cn('nav-item', collapsed && 'justify-center')}>
-          <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#1F2937] text-[10px] font-bold text-white">
-            A
-          </div>
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-[#111827]">Admin</div>
-              <div className="truncate text-[10px] text-[#9CA3AF]">Operations</div>
-            </div>
-          )}
-        </Link>
-        <button
-          className={cn('nav-item w-full text-[#6B7280] mt-0.5', collapsed && 'justify-center')}
-          onClick={() => logoutMutation.mutate()}
-          disabled={logoutMutation.isPending}
-        >
-          <LogOut className="h-4 w-4 flex-shrink-0 text-[#9CA3AF]" />
-          {!collapsed && <span>{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}</span>}
-        </button>
-      </div>
     </aside>
   );
 }

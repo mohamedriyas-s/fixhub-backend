@@ -1,6 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import * as React from 'react';
 import { toast } from 'sonner';
 
@@ -12,6 +13,7 @@ import type { User } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export default function ProfilePage() {
+  const queryClient = useQueryClient();
   const { data: me } = useQuery({
     queryKey: ['me'],
     queryFn: async () => {
@@ -20,7 +22,41 @@ export default function ProfilePage() {
     },
   });
 
-  const handleSave = () => toast.success('Profile saved');
+  const [name, setName] = React.useState('');
+  const [phone, setPhone] = React.useState('');
+  const [email, setEmail] = React.useState('');
+
+  React.useEffect(() => {
+    if (me) {
+      setName(me.name ?? '');
+      setPhone(me.phone ?? '');
+      setEmail(me.email ?? '');
+    }
+  }, [me]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.patch<{ data: User }>(endpoints.users.me, {
+        name: name.trim(),
+        phone: phone.trim() === '' ? null : phone.trim(),
+        email: email.trim(),
+      });
+      return data.data;
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['me'], updated);
+      queryClient.invalidateQueries({ queryKey: ['me'] });
+      toast.success('Profile saved');
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      const msg = err.response?.data?.message || 'Failed to save profile';
+      toast.error(msg);
+    },
+  });
+
+  const handleSave = () => {
+    saveMutation.mutate();
+  };
 
   return (
     <div className="space-y-5 fade-in max-w-2xl">
@@ -44,18 +80,31 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input label="Full Name" defaultValue={me?.name ?? ''} placeholder="Your name" />
-            <Input label="Phone" defaultValue={me?.phone ?? ''} disabled />
+            <Input
+              label="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+            />
+            <Input
+              label="Phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+919876543210"
+            />
             <Input
               label="Email"
-              defaultValue={me?.email ?? ''}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               type="email"
               placeholder="admin@helptab.in"
             />
-            <Input label="Role" defaultValue={me?.role ?? 'ADMIN'} disabled />
+            <Input label="Role" value={me?.role ?? 'ADMIN'} disabled />
           </div>
           <div className="flex justify-end">
-            <Button onClick={handleSave}>Save Changes</Button>
+            <Button onClick={handleSave} disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
           </div>
         </CardContent>
       </Card>

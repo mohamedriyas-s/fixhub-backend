@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Tabs } from '@/components/ui';
 import { apiClient } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
+import type { User } from '@/lib/types';
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
@@ -21,11 +22,23 @@ export default function SettingsPage() {
     },
   });
 
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ data: User }>(endpoints.auth.me);
+      return data.data;
+    },
+  });
+
   React.useEffect(() => {
-    if (data) {
-      setSettings(data);
+    if (data || me) {
+      setSettings({
+        ...(data ?? {}),
+        support_phone: data?.support_phone || me?.phone || '',
+        support_email: data?.support_email || me?.email || '',
+      });
     }
-  }, [data]);
+  }, [data, me]);
 
   const saveMutation = useMutation({
     mutationFn: async (updatedSettings: Record<string, any>) => {

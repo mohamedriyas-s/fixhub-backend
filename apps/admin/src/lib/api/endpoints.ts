@@ -7,6 +7,11 @@ export const endpoints = {
     me: '/auth/me',
   },
 
+  // Users
+  users: {
+    me: '/users/me',
+  },
+
   // Admin — Dashboard
   admin: {
     dashboard: '/admin/dashboard',
