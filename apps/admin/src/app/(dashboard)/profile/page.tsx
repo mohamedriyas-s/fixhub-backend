@@ -50,7 +50,7 @@ export default function ProfilePage() {
               label="Email"
               defaultValue={me?.email ?? ''}
               type="email"
-              placeholder="admin@fixhub.in"
+              placeholder="admin@helptab.in"
             />
             <Input label="Role" defaultValue={me?.role ?? 'ADMIN'} disabled />
           </div>

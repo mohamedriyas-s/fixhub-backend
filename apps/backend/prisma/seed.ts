@@ -139,8 +139,8 @@ async function main() {
     adminUser = await prisma.user.create({
       data: {
         phone: '+919999999999',
-        name: 'FixHub Admin',
-        email: 'admin@fixhub.in',
+        name: 'HelpTab Admin',
+        email: 'admin@helptab.in',
         password: adminPassword,
         role: Role.ADMIN,
         isActive: true,
@@ -320,7 +320,7 @@ async function main() {
         data: {
           phone: '+918888888888',
           name: 'Test Technician',
-          email: 'technician@fixhub.in',
+          email: 'technician@helptab.in',
           role: Role.TECHNICIAN,
           isActive: true,
         },

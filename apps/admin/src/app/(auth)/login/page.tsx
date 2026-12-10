@@ -71,7 +71,7 @@ export default function LoginPage() {
             </div>
             <Input
               label="Email Address"
-              placeholder="admin@fixhub.in"
+              placeholder="admin@helptab.in"
               type="email"
               error={form.formState.errors.email?.message}
               {...form.register('email')}
