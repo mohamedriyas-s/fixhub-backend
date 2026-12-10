@@ -30,7 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ..onTap = () => _showLegalSheet(
             title: 'Partner Terms & Code of Conduct',
             body:
-                'FixHub Partners agree to maintain high professional standards, '
+                'HelpTab Partners agree to maintain high professional standards, '
                 'arrive on time for scheduled bookings, use genuine spare parts, '
                 'and adhere to agreed pricing, customer approval, and safety protocols.',
           );
@@ -38,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ..onTap = () => _showLegalSheet(
             title: 'Privacy Policy',
             body:
-                'FixHub values your privacy and security. Your contact details, '
+                'HelpTab values your privacy and security. Your contact details, '
                 'verification documents, and location data are collected exclusively '
                 'during active shifts and assigned jobs to enable dispatch, '
                 'navigation, and payout processing.',

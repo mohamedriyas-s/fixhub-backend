@@ -98,7 +98,7 @@ class FcmService {
       final notification = message.notification;
       _showForegroundBanner(
         title:
-            notification?.title ?? message.data['title']?.toString() ?? 'FixHub',
+            notification?.title ?? message.data['title']?.toString() ?? 'HelpTab',
         body: notification?.body ?? message.data['body']?.toString() ?? '',
         bookingId: bookingId,
         screen: screen,
