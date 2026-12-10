@@ -164,14 +164,15 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final appealed = widget.job.appealedAmount ?? widget.job.additionalAmount;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding,
-        AppSpacing.base,
-        AppSpacing.screenPadding,
-        AppSpacing.screenPadding + bottomInset,
-      ),
-      child: Column(
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.base,
+          AppSpacing.screenPadding,
+          AppSpacing.screenPadding + bottomInset,
+        ),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -247,12 +248,16 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
             controller: _amountCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-              LengthLimitingTextInputFormatter(9),
+              FilteringTextInputFormatter.allow(
+                RegExp(r'^\d{0,5}(\.\d{0,2})?'),
+              ),
+              LengthLimitingTextInputFormatter(8),
             ],
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               prefixText: '₹ ',
               hintText: '0',
+              errorText: _enteredAmount > 15000 ? 'Max amount is ₹15,000' : null,
               filled: true,
               fillColor: AppColors.surface,
               border: const OutlineInputBorder(
@@ -276,7 +281,9 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
             label: '💵 Pay on Cash',
             variant: FpButtonVariant.secondary,
             isLoading: _isLoading,
-            onPressed: _isLoading ? null : () => _confirmAndFinalize('CASH'),
+            onPressed: (_isLoading || _enteredAmount > 15000)
+                ? null
+                : () => _confirmAndFinalize('CASH'),
           ),
           const SizedBox(height: AppSpacing.sm),
 
@@ -285,10 +292,13 @@ class _FinalAmountSheetState extends ConsumerState<FinalAmountSheet> {
             label: '💳 Request Online Payment',
             variant: FpButtonVariant.primary,
             isLoading: _isLoading,
-            onPressed: _isLoading ? null : () => _confirmAndFinalize('ONLINE'),
+            onPressed: (_isLoading || _enteredAmount > 15000)
+                ? null
+                : () => _confirmAndFinalize('ONLINE'),
           ),
         ],
       ),
+    ),
     );
   }
 }

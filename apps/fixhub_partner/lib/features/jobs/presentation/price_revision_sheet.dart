@@ -289,9 +289,9 @@ class _AdditionalChargeSheetState
                             const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d{0,2}'),
+                            RegExp(r'^\d{0,5}(\.\d{0,2})?'),
                           ),
-                          LengthLimitingTextInputFormatter(9),
+                          LengthLimitingTextInputFormatter(8),
                         ],
                         onChanged: (_) => setState(() {}),
                         validator: (value) {
