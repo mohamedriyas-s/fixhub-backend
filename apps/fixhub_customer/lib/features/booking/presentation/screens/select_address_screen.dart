@@ -162,7 +162,7 @@ class _SelectAddressScreenState extends ConsumerState<SelectAddressScreen> {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'FixHub does not currently serve pincode $pincode. Please select an address within our serviceable areas or add a new address.',
+              'HelpTab does not currently serve pincode $pincode. Please select an address within our serviceable areas or add a new address.',
               style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
