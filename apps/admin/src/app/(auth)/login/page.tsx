@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { Button, Input } from '@/components/ui';
+import { Button, Input, PasswordInput } from '@/components/ui';
 import { apiClient } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { setAdminSessionMarker } from '@/lib/auth/session';
@@ -76,10 +76,9 @@ export default function LoginPage() {
               error={form.formState.errors.email?.message}
               {...form.register('email')}
             />
-            <Input
+            <PasswordInput
               label="Password"
               placeholder="••••••••"
-              type="password"
               error={form.formState.errors.password?.message}
               {...form.register('password')}
             />

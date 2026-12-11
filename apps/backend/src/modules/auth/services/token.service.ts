@@ -10,6 +10,7 @@ import { RedisService } from '../../../common/redis/redis.service';
 import { AuthRepository } from '../repositories/auth.repository';
 
 const TOKEN_BLACKLIST_PREFIX = 'token_bl:';
+const USER_REVOKED_BEFORE_PREFIX = 'user_revoked_before:';
 
 @Injectable()
 export class TokenService {
@@ -31,11 +32,19 @@ export class TokenService {
       const val = parseInt(match[1], 10);
       const unit = match[2]?.toLowerCase() || 'd';
       switch (unit) {
-        case 'w': this.refreshExpirationDays = val * 7; break;
-        case 'm': this.refreshExpirationDays = Math.ceil(val / (24 * 60)); break;
-        case 'h': this.refreshExpirationDays = Math.ceil(val / 24); break;
+        case 'w':
+          this.refreshExpirationDays = val * 7;
+          break;
+        case 'm':
+          this.refreshExpirationDays = Math.ceil(val / (24 * 60));
+          break;
+        case 'h':
+          this.refreshExpirationDays = Math.ceil(val / 24);
+          break;
         case 'd':
-        default: this.refreshExpirationDays = val; break;
+        default:
+          this.refreshExpirationDays = val;
+          break;
       }
     } else {
       this.refreshExpirationDays = 7;
@@ -154,7 +163,25 @@ export class TokenService {
    */
   async revokeAllTokens(userId: string): Promise<void> {
     const revokedCount = await this.authRepository.revokeAllRefreshTokens(userId);
+    // Invalidate all active access tokens issued before now across all devices
+    const revokedBefore = Math.floor(Date.now() / 1000);
+    await this.redisService.set(
+      `${USER_REVOKED_BEFORE_PREFIX}${userId}`,
+      String(revokedBefore),
+      24 * 60 * 60,
+    );
     this.logger.log(`Revoked ${revokedCount} refresh tokens for user ${userId}`);
+  }
+
+  /**
+   * Check whether a user's access token was issued before a global logout/revocation.
+   */
+  async isUserTokenRevoked(userId: string, iat?: number): Promise<boolean> {
+    if (iat === undefined) return false;
+    const raw = await this.redisService.get(`${USER_REVOKED_BEFORE_PREFIX}${userId}`);
+    if (!raw) return false;
+    const revokedBefore = Number(raw);
+    return Number.isFinite(revokedBefore) && iat < revokedBefore;
   }
 
   /**

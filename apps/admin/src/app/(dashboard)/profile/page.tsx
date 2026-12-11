@@ -5,7 +5,16 @@ import type { AxiosError } from 'axios';
 import * as React from 'react';
 import { toast } from 'sonner';
 
-import { Avatar, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@/components/ui';
+import {
+  Avatar,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  PasswordInput,
+} from '@/components/ui';
 import { apiClient } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { clearAdminSessionMarker } from '@/lib/auth/session';
@@ -53,6 +62,54 @@ export default function ProfilePage() {
       toast.error(msg);
     },
   });
+
+  const [currentPassword, setCurrentPassword] = React.useState('');
+  const [newPassword, setNewPassword] = React.useState('');
+  const [confirmPassword, setConfirmPassword] = React.useState('');
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post(endpoints.auth.adminChangePassword, {
+        currentPassword,
+        newPassword,
+      });
+      return data;
+    },
+    onSuccess: () => {
+      toast.success('Password updated. Please sign in again.');
+      localStorage.removeItem('fixhub_admin_token');
+      clearAdminSessionMarker();
+      window.location.href = '/login';
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      const msg = err.response?.data?.message || 'Failed to update password';
+      toast.error(msg);
+    },
+  });
+
+  const logoutAllMutation = useMutation({
+    mutationFn: async () => {
+      await apiClient.post(endpoints.auth.logout);
+    },
+    onSettled: () => {
+      localStorage.removeItem('fixhub_admin_token');
+      clearAdminSessionMarker();
+      window.location.href = '/login?logout=1';
+    },
+  });
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    changePasswordMutation.mutate();
+  };
 
   const handleSave = () => {
     saveMutation.mutate();
@@ -113,21 +170,52 @@ export default function ProfilePage() {
         <CardHeader>
           <CardTitle>Security</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-[#6B7280]">
-            Password management is handled via OTP-based authentication. Use the login screen to
-            re-authenticate.
-          </p>
-          <Button
-            variant="danger"
-            onClick={() => {
-              localStorage.removeItem('fixhub_admin_token');
-              clearAdminSessionMarker();
-              window.location.href = '/login?logout=1';
-            }}
-          >
-            Sign Out All Sessions
-          </Button>
+        <CardContent className="space-y-6">
+          <form onSubmit={handleChangePassword} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <PasswordInput
+                  label="Current Password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  required
+                />
+              </div>
+              <PasswordInput
+                label="New Password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+                required
+              />
+              <PasswordInput
+                label="Confirm New Password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                required
+              />
+            </div>
+            <div className="flex justify-end">
+              <Button type="submit" loading={changePasswordMutation.isPending}>
+                Update Password
+              </Button>
+            </div>
+          </form>
+
+          <div className="border-t border-[#E5E7EB] pt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-[#6B7280]">
+              Sign out from this browser and invalidate all active sessions on other devices.
+            </p>
+            <Button
+              variant="danger"
+              loading={logoutAllMutation.isPending}
+              onClick={() => logoutAllMutation.mutate()}
+            >
+              Sign Out All Sessions
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

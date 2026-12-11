@@ -11,7 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
-import { AdminLoginDto, SendOtpDto, VerifyOtpDto } from '../dto';
+import { AdminLoginDto, ChangePasswordDto, SendOtpDto, VerifyOtpDto } from '../dto';
 import { AuthRepository } from '../repositories/auth.repository';
 import { buildOtpEmailPayload } from '../templates/otp-email.template';
 import { OtpService } from './otp.service';
@@ -243,6 +243,40 @@ export class AuthService {
 
     this.logger.log(`User ${userId} logged out`);
     return { message: 'Logged out successfully' };
+  }
+
+  // ── Admin Change Password ─────────────────────────────────
+
+  async changeAdminPassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.authRepository.findUserById(userId);
+    if (!user || user.role !== Role.ADMIN || !user.password) {
+      throw new ForbiddenException({
+        message: 'Admin account not found',
+        errorCode: ErrorCodes.AUTH_FORBIDDEN,
+      });
+    }
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.password);
+    if (!isMatch) {
+      throw new UnauthorizedException({
+        message: 'Current password is incorrect',
+        errorCode: ErrorCodes.AUTH_UNAUTHORIZED,
+      });
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException({
+        message: 'New password must be different from current password',
+        errorCode: ErrorCodes.VALIDATION_ERROR,
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 12);
+    await this.authRepository.updateUserPassword(userId, hashedPassword);
+    await this.tokenService.revokeAllTokens(userId);
+
+    this.logger.log(`Admin ${userId} changed password and revoked all sessions`);
+    return { message: 'Password updated successfully' };
   }
 
   // ── Get Current User ──────────────────────────────────────

@@ -64,6 +64,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       }
     }
 
+    if (await this.tokenService.isUserTokenRevoked(payload.sub, payload.iat)) {
+      throw new UnauthorizedException('Session has been revoked');
+    }
+
     return {
       userId: user.id,
       phone: user.phone,

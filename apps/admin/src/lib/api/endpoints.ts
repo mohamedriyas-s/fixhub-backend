@@ -2,6 +2,7 @@ export const endpoints = {
   // Auth
   auth: {
     adminLogin: '/auth/admin/login',
+    adminChangePassword: '/auth/admin/change-password',
     refresh: '/auth/refresh',
     logout: '/auth/logout',
     me: '/auth/me',

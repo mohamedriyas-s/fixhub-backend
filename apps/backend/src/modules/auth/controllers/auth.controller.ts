@@ -13,13 +13,16 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Role } from '@prisma/client';
 import { Request, Response } from 'express';
 
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { Roles } from '../../../common/decorators/roles.decorator';
 import { AuthenticatedUser } from '../../../common/interfaces/auth.interface';
 import {
   AdminLoginDto,
+  ChangePasswordDto,
   RefreshTokenDto,
   RegisterDeviceDto,
   SendOtpDto,
@@ -188,6 +191,29 @@ export class AuthController {
     }
 
     return this.authService.logout(user.userId, accessToken);
+  }
+
+  // ── POST /auth/admin/change-password ─────────────────────
+
+  @ApiBearerAuth()
+  @Roles(Role.ADMIN)
+  @Post('admin/change-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Change admin password',
+    description: 'Verifies current password, updates to new password, and revokes all sessions.',
+  })
+  @ApiResponse({ status: 200, description: 'Password updated successfully' })
+  @ApiResponse({ status: 401, description: 'Current password is incorrect' })
+  async changeAdminPassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.changeAdminPassword(user.userId, dto);
+    res.clearCookie('accessToken', { path: '/' });
+    res.clearCookie('refreshToken', { path: '/' });
+    return result;
   }
 
   // ── GET /auth/me ─────────────────────────────────────────

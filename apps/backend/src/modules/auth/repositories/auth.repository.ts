@@ -35,6 +35,13 @@ export class AuthRepository {
     });
   }
 
+  async updateUserPassword(userId: string, password: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { password },
+    });
+  }
+
   /**
    * Find existing user by verified login email or create a new one with the
    * associated role profile (Customer or Technician).
